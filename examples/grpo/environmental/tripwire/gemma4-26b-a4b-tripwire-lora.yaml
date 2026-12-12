@@ -31,7 +31,7 @@ lora_target_modules:
 environment_type: tripwire
 max_turns: 16
 environment_kwargs:
-  sandbox_backend: daytona
+  sandbox_backend: local  # in the trainer container under resource limits: reproducible with no third-party token
   code_timeout: 20
   grade_timeout: 30
   reasoning_effort: medium
