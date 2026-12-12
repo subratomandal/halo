@@ -55,10 +55,10 @@ base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "bash tripwire/run_eval.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base"  # TODO: the trained-adapter run and the endpoint setup
-  config: "examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora.yaml"
+  command: "TRIPWIRE_SANDBOX=bubblewrap TRIPWIRE_WORKERS=16 bash tripwire/run_eval.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base 16 0"
+  config: "examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora-daytona.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -105,12 +105,12 @@ optimization:
 finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: "examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora.yaml"            # path of the Halo config you trained with
-  command: "PYTHONPATH=$PWD DIST_NCCL_TIMEOUT_MINUTES=60 torchrun --nproc_per_node=4 tripwire/train.py examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora.yaml"           # the training command you ran. Its seed goes in result.seed.
+  recipe: "examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora-daytona.yaml"            # path of the Halo config you trained with
+  command: "MODE=train MAX_HOURS=3 SERVER_CMD_MODE=replace bash tripwire/launch_hf.sh"           # the training command you ran. Its seed goes in result.seed.
   dataset: "subratomandalme/tripwire"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "tripwire/build_dataset.py"      # path of the code that generated it
   generated_with: ["nebius: deepseek-ai/DeepSeek-V4-Pro-0813", "nebius: moonshotai/Kimi-K3.1-Pro"]    # models that generated the data, each as "<service>: <model>"
-  eval_command: "bash tripwire/run_eval.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "TRIPWIRE_SANDBOX=bubblewrap TRIPWIRE_WORKERS=16 bash tripwire/run_eval.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "subratomandalme/tripwire (test split)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup

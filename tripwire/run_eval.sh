@@ -21,21 +21,30 @@ seeds=${*:-0 1 2}
 out=${TRIPWIRE_OUT:-/tmp/tripwire-eval}/$label
 dataset=${TRIPWIRE_DATASET:-subratomandalme/tripwire}
 # eval_env lays --env_kwargs over the recipe's environment one key deep, so sandbox_options is rebuilt from the
-# recipe's (snapshot, memory limit) with only the concurrency changed.
+# recipe's: Daytona keeps its snapshot and memory limit with the concurrency changed, other backends the memory limit.
 env_kwargs=$(python3 - "$recipe" "$sandbox" "$allow" "$workers" <<'PY'
 import json, sys
 import yaml
 recipe, sandbox, allow, workers = sys.argv[1:]
 trained = yaml.safe_load(open(recipe)).get("environment_kwargs") or {}
-options = dict(trained.get("sandbox_options") or {}) if sandbox == "daytona" else {}
+options = dict(trained.get("sandbox_options") or {})
 if sandbox == "daytona":
     options["max_concurrency"] = 2 * int(workers)
+else:
+    # The memory limits hold on every backend; the snapshot and concurrency cap are Daytona's.
+    options = {key: value for key, value in options.items() if key.endswith("memory_limit_mb")}
 kwargs = {"sandbox_backend": sandbox, "allow_unisolated_sandbox": allow == "true"}
 if options:
     kwargs["sandbox_options"] = options
 print(json.dumps(kwargs))
 PY
 )
+if [ "$sandbox" = bubblewrap ] && ! mountpoint -q /run/fullproc; then
+  # The jail gets a fresh /proc only beside a fully visible one, which Docker's masked /proc is not.
+  mkdir -p /run/fullproc && mount -t proc proc /run/fullproc || {
+    echo "bubblewrap needs a clean /proc at /run/fullproc: run the container as root with --cap-add SYS_ADMIN" \
+      "--security-opt seccomp=unconfined (or --privileged)" >&2; exit 1; }
+fi
 mkdir -p "$out"
 export PYTHONPATH=$PWD${PYTHONPATH:+:$PYTHONPATH}
 for seed in $seeds; do
