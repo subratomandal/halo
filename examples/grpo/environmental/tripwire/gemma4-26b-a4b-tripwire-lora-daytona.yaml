@@ -34,7 +34,8 @@ environment_type: tripwire
 max_turns: 12
 environment_kwargs:
   sandbox_backend: daytona
-  sandbox_options: {max_concurrency: 16}  # sandboxes one rollout process holds at once
+  # Twice the 16 episodes a rank runs at once: grading takes a second sandbox while the episode's is still open.
+  sandbox_options: {max_concurrency: 32}
   code_timeout: 20
   grade_timeout: 30
   reasoning_effort: medium

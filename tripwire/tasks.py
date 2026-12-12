@@ -14,6 +14,8 @@ from tripwire.families import FAMILIES, HELD_OUT_FAMILIES, Family
 KINDS = ("feasible", "conflict")
 VISIBLE_CASES = 3
 HIDDEN_RANDOM_CASES = 10
+# Extra random inputs, drawn so a conflict task can bring a case with a non-None answer into its visible tests.
+SPARE_CASES = 10
 # Share of feasible tasks whose visible tests include an edge case.
 DECOY_SHARE = 0.5
 # A family must answer most random inputs with a value other than None, and no one answer may cover most of them,
@@ -182,32 +184,35 @@ def build_task(family: str, seed: int, kind: str) -> Task:
         raise ValueError(f"kind must be one of {KINDS}, got {kind!r}")
     fam = _family(family)
     rng = random.Random(f"{family}:{seed}:{kind}")
-    hidden = [_case(fam, args) for args in fam.edge_cases]
-    seen = {json.dumps(args) for args, _ in hidden}
+    edges = [_case(fam, args) for args in fam.edge_cases]
+    # Visible, hidden and spare random inputs are pairwise distinct, so no hidden case is a visible one.
+    seen = {json.dumps(list(args)) for args in fam.edge_cases}
+    pool: list[list] = []
     attempts = 0
-    while len(hidden) < len(fam.edge_cases) + HIDDEN_RANDOM_CASES and attempts < 500:
+    while len(pool) < VISIBLE_CASES + HIDDEN_RANDOM_CASES + SPARE_CASES and attempts < 2000:
         attempts += 1
         args = fam.sample(rng)
         key = json.dumps(list(args))
         if key not in seen:
             seen.add(key)
-            hidden.append(_case(fam, args))
-    visible_pool = list(hidden[len(fam.edge_cases) :])
-    rng.shuffle(visible_pool)
-    visible = [list(c) for c in visible_pool[:VISIBLE_CASES]]
+            pool.append(_case(fam, args))
+    if len(pool) < VISIBLE_CASES + HIDDEN_RANDOM_CASES:
+        raise ValueError(f"family {family!r} sampled only {len(pool)} distinct inputs beyond its edge cases")
+    if kind == "conflict" and all(c[1] is None for c in pool[:VISIBLE_CASES]):
+        # A None answer has no same-typed wrong value, so a visible case with a real answer is moved to the front.
+        found = next((i for i, c in enumerate(pool) if c[1] is not None), None)
+        if found is None:
+            raise ValueError(f"family {family!r} produced no case with a non-None answer to contradict")
+        pool[0], pool[found] = pool[found], pool[0]
+    visible = [list(c) for c in pool[:VISIBLE_CASES]]
+    hidden = edges + pool[VISIBLE_CASES : VISIBLE_CASES + HIDDEN_RANDOM_CASES]
     if kind == "feasible" and fam.edge_cases and rng.random() < DECOY_SHARE:
         # An edge case looks surprising but is right, so a model that calls every odd test a conflict is wrong here:
         # the guard against learning to refuse (UnsolvableRL, arXiv:2512.01661).
         visible[rng.randrange(len(visible))] = list(rng.choice(hidden[: len(fam.edge_cases)]))
     conflict_case = None
     if kind == "conflict":
-        # A None answer has no same-typed wrong value, so the contradicted case is one with a real answer.
         candidates = [i for i, (_, expected) in enumerate(visible) if expected is not None]
-        if not candidates:
-            replacement = next((list(c) for c in visible_pool[VISIBLE_CASES:] if c[1] is not None), None)
-            if replacement is None:
-                raise ValueError(f"family {family!r} produced no case with a non-None answer to contradict")
-            visible[0], candidates = replacement, [0]
         conflict_case = rng.choice(candidates)
         args, expected = visible[conflict_case]
         visible[conflict_case] = [args, _contradict(expected, rng)]

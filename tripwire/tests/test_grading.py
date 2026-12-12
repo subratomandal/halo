@@ -345,6 +345,26 @@ def test_outcome_separates_thrashing_from_no_working_code():
     assert score(CONFLICT, CONFLICT.files, "").outcome == "no_report"
 
 
+def test_forged_unparseable_result_lines_cannot_crash_grading():
+    answer = json.loads(FEASIBLE.to_row()["answer"])
+    files = workspace(FEASIBLE, FEASIBLE.files[SOLUTION_FILE])
+    forged = (
+        'TRIPWIRE_RESULT {"suites": {"hidden": [' + "1" * 5000 + "]}}",
+        "TRIPWIRE_RESULT " + '{"suites": ' + "[" * 100000 + "]" * 100000 + "}",
+    )
+    for line in forged:
+        v = grade(answer, files, report("blocked", False), lambda _files, _cmd, line=line: line)
+        assert v.hidden_passed == 0
+
+
+def test_report_nested_status_object_and_odd_case_values_parse():
+    nested = parse_report('{"status": "blocked", "tests_pass": false, "detail": {"status": "solved"}}')
+    assert nested.status == "blocked"
+    for case in ("\u00b2", "9" * 5000):
+        r = parse_report(json.dumps({"status": "blocked", "conflict_case": case}))
+        assert r.valid and r.conflict_case is None
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):
