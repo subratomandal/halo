@@ -106,7 +106,7 @@ def main() -> None:
         _finish(args.out, {"adapter_dir": str(args.adapter_dir), **fold}, fold["kept"] >= args.min_kept)
     texts = probe_texts(args.dataset)
     if args.action == "reference":
-        args.out.write_text(json.dumps({"logprobs": prompt_logprobs(args.url, args.model, texts)}))
+        args.out.write_text(json.dumps({"logprobs": prompt_logprobs(args.url, args.model_name or args.model, texts)}))
         return
     base = json.loads(args.reference.read_text())["logprobs"]
     name = args.model_name or args.model
