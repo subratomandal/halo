@@ -100,7 +100,7 @@ mask_truncated_completions: false
 # --- Training ---
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 16   # dp 4 x 16 = 64 episodes/step = 8 tasks x 8 generations
-max_steps: 28
+max_steps: 24   # the published adapter is this checkpoint; the schedule does not read max_steps
 learning_rate: 8.0e-06
 lr_scheduler_type: constant_with_warmup
 warmup_steps: 3
