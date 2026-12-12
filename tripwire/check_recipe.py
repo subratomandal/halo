@@ -16,15 +16,25 @@ from scripts.training.grpo import environmental as script
 
 def main() -> None:
     path = sys.argv[1]
-    raw = yaml.safe_load(open(path))
+    with open(path) as fh:
+        raw = yaml.safe_load(fh)
     # TrainingArguments refuses bf16 without a GPU; the check needs none, so it parses the recipe as a CPU run.
     values = {**raw, "bf16": False, "use_cpu": True}
-    parsed = HaloArgumentParser((script.EnvironmentalGRPOScriptArguments, script.EnvironmentConfig,
-                                 script.AsyncRolloutConfig, script.GRPOConfig, script.ModelArguments,
-                                 script.ParallelismArguments)).parse_dict(values)
+    parsed = HaloArgumentParser(
+        (
+            script.EnvironmentalGRPOScriptArguments,
+            script.EnvironmentConfig,
+            script.AsyncRolloutConfig,
+            script.GRPOConfig,
+            script.ModelArguments,
+            script.ParallelismArguments,
+        )
+    ).parse_dict(values)
     env = build_environment(raw["environment_type"], raw.get("environment_kwargs") or {})
-    print(f"recipe ok: {len(parsed)} config groups; environment {type(env).__name__}, "
-          f"tool pay {env.tool_success_reward}, max_turns {env.max_turns}")
+    print(  # noqa: T201 — CLI output
+        f"recipe ok: {len(parsed)} config groups; environment {type(env).__name__}, "
+        f"tool pay {env.tool_success_reward}, max_turns {env.max_turns}"
+    )
 
 
 if __name__ == "__main__":

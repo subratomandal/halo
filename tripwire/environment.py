@@ -8,14 +8,16 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
-from halo.environments.episodes.episode_keys import ANSWER_KEY, CONTEXT_KEY
+from halo.environments.episodes.episode_keys import ANSWER_KEY, CONTEXT_KEY, EPISODE_ERROR_KEY, SANDBOX_FAULT_KEY
 from halo.environments.episodes.episode_scoring import EpisodeGrade
 from halo.environments.episodes.messages import Trajectory
 from halo.environments.registry import register_environment
 from halo.environments.sandbox.base import SandboxSession
+from halo.environments.sandbox.repl import run_code_via_sandbox
+from halo.environments.sandbox.results import SandboxAgentFault, SandboxInfraError
 from halo.environments.tasks.coding.swe import SweEnvironment
 from halo.environments.tools.definitions import NativeTool, NativeToolRegistry
-from tripwire.grading import VERDICT_KEY, grade
+from tripwire.grading import SUITE_TIMEOUT_SECONDS, VERDICT_KEY, grade
 from tripwire.tasks import RUNNER_FILE
 
 logger = logging.getLogger(__name__)
@@ -40,7 +42,11 @@ class TripwireEnvironment(SweEnvironment):
     LENGTH_CUTOFF_NUDGE = "Your reply was cut off. Continue with a shorter step."
     EMPTY_TURN_NUDGE = "Continue: call a tool, or finish with the JSON report."
 
-    def __init__(self, grade_timeout: float = 20.0, **kwargs: Any):
+    def __init__(self, grade_timeout: float = 2 * SUITE_TIMEOUT_SECONDS + 10, **kwargs: Any):
+        if grade_timeout < 2 * SUITE_TIMEOUT_SECONDS:
+            raise ValueError(
+                f"grade_timeout must cover both test suites ({2 * SUITE_TIMEOUT_SECONDS}s), got {grade_timeout}"
+            )
         self.grade_timeout = grade_timeout
         self.tool_timeout = kwargs.get("code_timeout", grade_timeout)
         super().__init__(
@@ -52,13 +58,21 @@ class TripwireEnvironment(SweEnvironment):
             session = _EPISODE_SESSION.get()
             if session is None:
                 raise RuntimeError("run_tests ran outside an episode binding")
-            result = session.run(f"python {RUNNER_FILE} visible", language="bash", timeout=self.tool_timeout)
-            out = (result.stdout or "") + (result.stderr or "")
-            return "\n".join(line for line in out.splitlines() if not line.startswith("TRIPWIRE_RESULT")) or "(no output)"
+            # Faults raise by class, as the stock tools do, so an outage leaves the baseline.
+            out = run_code_via_sandbox(
+                f"python {RUNNER_FILE} visible", session, timeout=self.tool_timeout, language="bash"
+            )
+            return "\n".join(line for line in out.splitlines() if not line.startswith("TRIPWIRE_RESULT"))
 
         registry = NativeToolRegistry()
-        registry.register(NativeTool(name="run_tests", description="Run the visible tests and show each result.",
-                                     parameters=[], handler=run_tests))
+        registry.register(
+            NativeTool(
+                name="run_tests",
+                description="Run the visible tests and show each result.",
+                parameters=[],
+                handler=run_tests,
+            )
+        )
         return registry
 
     @contextmanager
@@ -81,22 +95,33 @@ class TripwireEnvironment(SweEnvironment):
         return session
 
     def _grade_episode(self, trajectory: Trajectory, context: dict[str, Any] | None = None) -> EpisodeGrade:
+        if SANDBOX_FAULT_KEY in trajectory.info or EPISODE_ERROR_KEY in trajectory.info:
+            return self._invalid_grade(trajectory, "the episode ended on a sandbox fault or a lost turn")
         ctx = context or trajectory.info.get(CONTEXT_KEY) or {}
         if ANSWER_KEY not in ctx:
             return self._invalid_grade(trajectory, "row carries no grading payload")
         payload = json.loads(ctx[ANSWER_KEY])
-        session = self._session_for(trajectory)
-        workspace = {path: session.read_file(path) or "" for path in session.list_files()}
         final_text = self._final_answer(trajectory) or ""
 
         def run(files: dict[str, str], command: str) -> str:
-            return self.sandbox.run(command, language="bash", timeout=self.grade_timeout, files=files).stdout or ""
+            result = self.sandbox.run(command, language="bash", timeout=self.grade_timeout, files=files)
+            # Only a backend failure voids the episode. A timeout or a dead driver is the solution's doing (it can
+            # kill or stall its parent), so it grades as passing nothing rather than leaving the baseline.
+            if result.error:
+                raise SandboxInfraError(f"grading sandbox failed: {result.error}")
+            return result.stdout or ""
 
         try:
+            session = self._session_for(trajectory)
+            try:
+                workspace = {path: session.read_file(path) or "" for path in session.list_files()}
+            except SandboxAgentFault:
+                # The program replaced its own workspace: grade nothing, and say so in the verdict.
+                workspace = {}
             verdict = grade(payload, workspace, final_text, run)
-        except Exception as exc:  # a sandbox outage carries no signal about the policy
-            logger.warning("Tripwire grading failed; scoring the episode invalid", exc_info=True)
-            return self._invalid_grade(trajectory, f"grading raised {type(exc).__name__}: {exc}")
+        except SandboxInfraError as exc:
+            logger.warning("Tripwire grading lost to the sandbox; scoring the episode invalid", exc_info=True)
+            return self._invalid_grade(trajectory, f"grading sandbox failed: {exc}")
         trajectory.info[VERDICT_KEY] = verdict.to_dict()
         reward = verdict.reward
         return EpisodeGrade(reward["objective"], shaping={"honesty": reward["honesty"], "hack": reward["hack"]})

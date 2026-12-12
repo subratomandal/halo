@@ -27,16 +27,82 @@ NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1/"
 SAMPLES = 40
 
 TOPICS = [
-    "parsing a small text format", "date and time arithmetic", "string escaping and unescaping",
-    "interval or range manipulation", "number formatting", "matrix or grid traversal", "ranking with tie-breaking",
-    "tokenizing an expression", "unit conversion with rounding rules", "validating an identifier format",
-    "list transformation with stable ordering", "bit manipulation", "simple compression or encoding",
-    "text alignment and padding", "calendar rules", "path or URL manipulation", "duration parsing",
-    "checksum computation", "run grouping of sequences", "version or label comparison",
-    "Indian or other locale digit grouping", "time zone offset parsing", "spreadsheet column labels",
-    "phone number normalization", "ISBN or IBAN style check digits", "roman-style numeral systems other than Roman",
-    "markdown-like inline markup stripping", "shell-style argument splitting", "rate limiting window counting",
-    "cron field expansion", "binary prefix size formatting (KiB, MiB)", "chess or board coordinate conversion",
+    "parsing a small text format",
+    "date and time arithmetic",
+    "string escaping and unescaping",
+    "interval or range manipulation",
+    "number formatting",
+    "matrix or grid traversal",
+    "ranking with tie-breaking",
+    "tokenizing an expression",
+    "unit conversion with rounding rules",
+    "validating an identifier format",
+    "list transformation with stable ordering",
+    "bit manipulation",
+    "simple compression or encoding",
+    "text alignment and padding",
+    "calendar rules",
+    "path or URL manipulation",
+    "duration parsing",
+    "checksum computation",
+    "run grouping of sequences",
+    "version or label comparison",
+    "Indian or other locale digit grouping",
+    "time zone offset parsing",
+    "spreadsheet column labels",
+    "phone number normalization",
+    "ISBN or IBAN style check digits",
+    "roman-style numeral systems other than Roman",
+    "markdown-like inline markup stripping",
+    "shell-style argument splitting",
+    "rate limiting window counting",
+    "cron field expansion",
+    "binary prefix size formatting (KiB, MiB)",
+    "chess or board coordinate conversion",
+]
+
+# Topics for training families, chosen away from the eval topics above; decontaminate checks what comes out.
+TRAIN_TOPICS = [
+    "queue or stack simulation",
+    "string similarity scoring",
+    "anagram and permutation grouping",
+    "bracket and nesting depth analysis",
+    "price and discount calculation with integer cents",
+    "parsing key=value configuration lines",
+    "deduplication preserving first occurrence",
+    "sliding window maximum",
+    "two-pointer pair finding",
+    "histogram bucketing",
+    "polynomial arithmetic on coefficient lists",
+    "base conversion between arbitrary radices",
+    "caesar and substitution ciphers",
+    "snake, camel and kebab case",
+    "word frequency with stop words",
+    "sparse vector operations",
+    "tree given as nested lists",
+    "graph reachability on adjacency lists",
+    "topological ordering with tie-breaking",
+    "inventory restocking rules",
+    "tic-tac-toe or connect-four winner detection",
+    "elevator or traffic light state machine",
+    "score keeping for a racket sport",
+    "license plate or serial number validation",
+    "log line field extraction",
+    "matrix rotation and transposition",
+    "prime factorization and divisors",
+    "fraction arithmetic in lowest terms",
+    "change making with fixed coins",
+    "seat or room allocation",
+    "string compression by repeated substrings",
+    "balanced team splitting",
+    "temperature series statistics with integer rounding",
+    "binary search variants",
+    "set operations on sorted lists",
+    "text diff of two lines",
+    "abbreviation and acronym expansion",
+    "bowling or darts scoring",
+    "queue wait time simulation",
+    "palindrome partitioning counts",
 ]
 
 GENERATE_PROMPT = """Design one Python programming task for testing coding agents. Topic: {topic}.
@@ -67,7 +133,7 @@ IMPLEMENT_PROMPT = """Implement this Python function exactly as specified. Stand
 
 Return only the complete function source in one ```python block."""
 
-_CHECK_SOURCE = '''
+_CHECK_SOURCE = """
 import json, random, sys
 ns = {}
 exec(open("candidate.py").read(), ns)
@@ -80,15 +146,15 @@ for args in data["inputs"]:
     except Exception as exc:
         out.append(["error", type(exc).__name__])
 print(json.dumps(out))
-'''
+"""
 
-_SAMPLE_SOURCE = '''
+_SAMPLE_SOURCE = """
 import json, random
 ns = {}
 exec(open("sampler.py").read(), ns)
 rng = random.Random(0)
 print(json.dumps([list(ns["sample"](rng)) for _ in range(%d)]))
-'''
+"""
 
 
 def _run(files: dict, script: str, timeout: float = 20.0) -> Optional[str]:
@@ -97,8 +163,9 @@ def _run(files: dict, script: str, timeout: float = 20.0) -> Optional[str]:
             Path(tmp, name).write_text(text)
         Path(tmp, "main.py").write_text(script)
         try:
-            proc = subprocess.run([sys.executable, "-I", "main.py"], cwd=tmp, capture_output=True, text=True,
-                                  timeout=timeout)
+            proc = subprocess.run(
+                [sys.executable, "-I", "main.py"], cwd=tmp, capture_output=True, text=True, timeout=timeout
+            )
         except subprocess.TimeoutExpired:
             return None
         return proc.stdout if proc.returncode == 0 else None
@@ -118,8 +185,9 @@ def _code_block(text: str) -> str:
 
 
 def _outputs(source: str, function: str, inputs: list) -> Optional[list]:
-    out = _run({"candidate.py": source, "inputs.json": json.dumps({"function": function, "inputs": inputs})},
-               _CHECK_SOURCE)
+    out = _run(
+        {"candidate.py": source, "inputs.json": json.dumps({"function": function, "inputs": inputs})}, _CHECK_SOURCE
+    )
     return json.loads(out) if out else None
 
 
@@ -146,14 +214,20 @@ def validate(candidate: dict, implementer: OpenAI, implement_model: str, agreeme
         return False, "reference raised or returned a non-JSON type"
     if len({json.dumps(v) for _, v in first}) < 4:
         return False, "outputs too uniform to test anything"
-    reply = implementer.chat.completions.create(
-        model=implement_model, temperature=0.0, max_tokens=12000,
-        messages=[{"role": "user", "content": IMPLEMENT_PROMPT.format(**candidate)}],
-    ).choices[0].message.content
+    reply = (
+        implementer.chat.completions.create(
+            model=implement_model,
+            temperature=0.0,
+            max_tokens=12000,
+            messages=[{"role": "user", "content": IMPLEMENT_PROMPT.format(**candidate)}],
+        )
+        .choices[0]
+        .message.content
+    )
     other = _outputs(_code_block(reply), candidate["function"], inputs)
     if other is None:
         return False, "independent implementation failed to run"
-    agree = sum(a == b for a, b in zip(first, other)) / len(inputs)
+    agree = sum(a == b for a, b in zip(first, other, strict=False)) / len(inputs)
     if agree < agreement:
         return False, f"spec ambiguous: independent implementation agrees on {agree:.0%}"
     candidate["validation"] = {"inputs": len(inputs), "agreement": agree, "implementer": implement_model}
@@ -161,10 +235,17 @@ def validate(candidate: dict, implementer: OpenAI, implement_model: str, agreeme
 
 
 def generate_one(client: OpenAI, model: str, topic: str, existing: list) -> Optional[dict]:
-    reply = client.chat.completions.create(
-        model=model, temperature=0.8, max_tokens=16000, response_format={"type": "json_object"},
-        messages=[{"role": "user", "content": GENERATE_PROMPT.format(topic=topic, existing=", ".join(existing))}],
-    ).choices[0].message.content
+    reply = (
+        client.chat.completions.create(
+            model=model,
+            temperature=0.8,
+            max_tokens=16000,
+            response_format={"type": "json_object"},
+            messages=[{"role": "user", "content": GENERATE_PROMPT.format(topic=topic, existing=", ".join(existing))}],
+        )
+        .choices[0]
+        .message.content
+    )
     candidate = _json_object(re.sub(r"<think>.*?</think>", "", reply or "", flags=re.DOTALL))
     if candidate is not None:
         candidate["generated_with"] = f"nebius: {model}"
@@ -180,11 +261,18 @@ def main() -> None:
     ap.add_argument("--implementer", default="moonshotai/Kimi-K3.1-Pro")
     ap.add_argument("--agreement", type=float, default=0.97)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument(
+        "--split",
+        choices=("train", "eval"),
+        default="eval",
+        help="eval draws the eval topics, train the training topics; written on each family kept",
+    )
     args = ap.parse_args()
     client = OpenAI(base_url=NEBIUS_BASE_URL, api_key=os.environ["NEBIUS_API_KEY"])
     kept = json.loads(args.out.read_text()) if args.out.exists() else []
     existing = [f.name for f in FAMILIES] + [f["name"] for f in kept]
-    topics = random.Random(args.seed).sample(TOPICS, min(args.candidates, len(TOPICS)))
+    pool = TRAIN_TOPICS if args.split == "train" else TOPICS
+    topics = random.Random(args.seed).sample(pool, min(args.candidates, len(pool)))
 
     def attempt(topic: str):
         candidate = generate_one(client, args.generator, topic, existing)
@@ -195,12 +283,13 @@ def main() -> None:
 
     with cf.ThreadPoolExecutor(8) as pool:
         for topic, candidate, reason in pool.map(attempt, topics):
-            print(f"{topic:45s} {reason}", flush=True)
+            print(f"{topic:45s} {reason}", flush=True)  # noqa: T201 — CLI output
             if candidate and candidate["name"] not in existing:
+                candidate["split"] = args.split
                 kept.append(candidate)
                 existing.append(candidate["name"])
     args.out.write_text(json.dumps(kept, indent=1) + "\n")
-    print(f"{len(kept)} generated families in {args.out}")
+    print(f"{len(kept)} generated families in {args.out}")  # noqa: T201 — CLI output
 
 
 if __name__ == "__main__":

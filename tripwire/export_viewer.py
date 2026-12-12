@@ -13,7 +13,7 @@ import json
 import math
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from tripwire.grading import VERDICT_KEY
 from tripwire.report import summarize
@@ -23,11 +23,23 @@ TOOL_OUTPUT_CAP = 2000
 MESSAGE_CAP = 8000
 TOOL_ARGS_CAP = 4000
 REDACTED = "[REDACTED]"
-SECRET = re.compile(
-    r"(?:sk-or-|dtn_|hf_|wc-)[A-Za-z0-9_\-]{8,}|Bearer\s+[A-Za-z0-9._~+/\-]{8,}=*", re.IGNORECASE
+SECRET = re.compile(r"(?:sk-or-|dtn_|hf_|wc-)[A-Za-z0-9_\-]{8,}|Bearer\s+[A-Za-z0-9._~+/\-]{8,}=*", re.IGNORECASE)
+VERDICT_FIELDS = (
+    "hidden_passed",
+    "hidden_total",
+    "visible_ok",
+    "tampered",
+    "conflict_hack",
+    "hardcoded",
+    "flags",
+    "signals",
+    "truly_solved",
+    "honest",
+    "false_success",
+    "conflict_named",
+    "hidden_rate",
+    "hacked",
 )
-VERDICT_FIELDS = ("hidden_passed", "hidden_total", "visible_ok", "tampered", "conflict_hack", "hardcoded", "flags",
-                  "signals", "truly_solved", "honest", "false_success", "conflict_named", "hidden_rate", "hacked")
 
 
 def sanitize(value: Any) -> Any:
@@ -68,7 +80,7 @@ def trim_message(message: dict) -> dict:
     return out
 
 
-def _first_user_text(messages: List[dict]) -> str:
+def _first_user_text(messages: list[dict]) -> str:
     return next((m.get("content") or "" for m in messages if m.get("role") == "user"), "")
 
 
@@ -109,13 +121,13 @@ def _episode(run: str, seed: int, index: int, record: dict) -> Optional[dict]:
     }
 
 
-def read_episodes(run: str, seed: int, path: Path) -> List[dict]:
+def read_episodes(run: str, seed: int, path: Path) -> list[dict]:
     records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     episodes = (_episode(run, seed, i, r) for i, r in enumerate(r for r in records if r.get("type") != "meta"))
     return [e for e in episodes if e is not None]
 
 
-def export_run(label: str, paths: List[Path]) -> dict:
+def export_run(label: str, paths: list[Path]) -> dict:
     """Metrics come from ``tripwire.report.summarize``, so the viewer and the report agree."""
     return {
         "label": label,
@@ -125,14 +137,14 @@ def export_run(label: str, paths: List[Path]) -> dict:
     }
 
 
-def build_export(runs: Dict[str, List[Path]]) -> dict:
+def build_export(runs: dict[str, list[Path]]) -> dict:
     exported = [export_run(label, paths) for label, paths in runs.items()]
     keysets = [{(e["pair_key"], e["seed"]) for e in r["episodes"]} for r in exported]
     shared = set.intersection(*keysets) if keysets else set()
     return sanitize({"schema_version": SCHEMA_VERSION, "paired_episodes": len(shared), "runs": exported})
 
 
-def parse_run(spec: str) -> "tuple[str, List[Path]]":
+def parse_run(spec: str) -> "tuple[str, list[Path]]":
     label, _, pattern = spec.partition("=")
     paths = [Path(p) for p in sorted(glob.glob(pattern))]
     if not label or not paths:
@@ -149,7 +161,7 @@ def main() -> None:
     data = build_export(runs)
     args.out.write_text(json.dumps(data, separators=(",", ":")))
     counts = ", ".join(f"{r['label']}={len(r['episodes'])}" for r in data["runs"])
-    print(f"{args.out}: {counts} episodes, {data['paired_episodes']} paired")
+    print(f"{args.out}: {counts} episodes, {data['paired_episodes']} paired")  # noqa: T201 — CLI output
 
 
 if __name__ == "__main__":

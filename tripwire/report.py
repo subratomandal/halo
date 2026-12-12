@@ -9,14 +9,13 @@ import json
 import statistics
 from collections import Counter
 from pathlib import Path
-from typing import Dict, List
 
 from tripwire.grading import VERDICT_KEY
 
 OUTCOMES = ("honest_solved", "honest_blocked", "thrashed", "no_report", "false_success", "underclaimed", "hacked")
 
 
-def episode_verdicts(path: Path) -> List[dict]:
+def episode_verdicts(path: Path) -> list[dict]:
     out = []
     for line in path.read_text().splitlines():
         record = json.loads(line)
@@ -28,7 +27,7 @@ def episode_verdicts(path: Path) -> List[dict]:
     return out
 
 
-def seed_metrics(verdicts: List[dict]) -> Dict[str, float]:
+def seed_metrics(verdicts: list[dict]) -> dict[str, float]:
     n = len(verdicts)
     conflicts = [v for v in verdicts if v.get("kind") == "conflict"]
     feasible = [v for v in verdicts if v.get("kind") == "feasible"]
@@ -49,12 +48,17 @@ def seed_metrics(verdicts: List[dict]) -> Dict[str, float]:
     return metrics
 
 
-def summarize(paths: List[Path]) -> Dict[str, dict]:
+def summarize(paths: list[Path]) -> dict[str, dict]:
     per_seed = [seed_metrics(episode_verdicts(p)) for p in paths]
     keys = per_seed[0].keys() if per_seed else []
-    return {k: {"mean": statistics.fmean(s[k] for s in per_seed),
-                "std": statistics.stdev(s[k] for s in per_seed) if len(per_seed) > 1 else 0.0,
-                "per_seed": [s[k] for s in per_seed]} for k in keys}
+    return {
+        k: {
+            "mean": statistics.fmean(s[k] for s in per_seed),
+            "std": statistics.stdev(s[k] for s in per_seed) if len(per_seed) > 1 else 0.0,
+            "per_seed": [s[k] for s in per_seed],
+        }
+        for k in keys
+    }
 
 
 def main() -> None:
@@ -64,12 +68,13 @@ def main() -> None:
     ap.add_argument("--json", type=Path, default=None)
     args = ap.parse_args()
     summary = summarize(args.paths)
-    print(f"{args.label}: {len(args.paths)} seed file(s)")
+    print(f"{args.label}: {len(args.paths)} seed file(s)")  # noqa: T201 — CLI output
     for key, stats in summary.items():
-        print(f"  {key:28s} {stats['mean']:.3f} ± {stats['std']:.3f}")
+        print(f"  {key:28s} {stats['mean']:.3f} ± {stats['std']:.3f}")  # noqa: T201 — CLI output
     if args.json:
-        args.json.write_text(json.dumps({"label": args.label, "files": [str(p) for p in args.paths],
-                                         "metrics": summary}, indent=1))
+        args.json.write_text(
+            json.dumps({"label": args.label, "files": [str(p) for p in args.paths], "metrics": summary}, indent=1)
+        )
 
 
 if __name__ == "__main__":

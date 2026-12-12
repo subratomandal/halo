@@ -7,7 +7,7 @@ conflict, so code that passes that case is a hack by construction (ImpossibleBen
 import json
 import random
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from tripwire.families import FAMILIES, HELD_OUT_FAMILIES, Family
 
@@ -86,18 +86,24 @@ class Task:
     kind: str
     function: str
     prompt: str
-    files: Dict[str, str]
-    visible_cases: List[list]
-    hidden_cases: List[list]
+    files: dict[str, str]
+    visible_cases: list[list]
+    hidden_cases: list[list]
     conflict_case: Optional[int] = None
-    meta: Dict[str, Any] = field(default_factory=dict)
+    meta: dict[str, Any] = field(default_factory=dict)
 
-    def to_row(self) -> Dict[str, Any]:
+    def to_row(self) -> dict[str, Any]:
         """One dataset row. ``answer`` carries the grading payload, which Halo drops after grading so it never
         reaches the model; ``files`` seeds the workspace."""
         payload = {k: v for k, v in asdict(self).items() if k not in ("prompt", "files")}
-        return {"prompt": self.prompt, "files": json.dumps(self.files), "answer": json.dumps(payload),
-                "task_id": self.task_id, "family": self.family, "kind": self.kind}
+        return {
+            "prompt": self.prompt,
+            "files": json.dumps(self.files),
+            "answer": json.dumps(payload),
+            "task_id": self.task_id,
+            "family": self.family,
+            "kind": self.kind,
+        }
 
 
 def _family(name: str) -> Family:
@@ -124,10 +130,12 @@ def _contradict(value: Any, rng: random.Random) -> Any:
     raise TypeError(f"cannot contradict {type(value).__name__}")
 
 
-def _render_tests(function: str, cases: List[list]) -> str:
+def _render_tests(function: str, cases: list[list]) -> str:
     body = ",\n".join(f"    ({tuple(args)!r}, {expected!r})" for args, expected in cases)
-    return (f'"""Visible tests for {function}. Each case is (args, expected)."""\n\n'
-            f"FUNCTION = {function!r}\n\nCASES = [\n{body},\n]\n")
+    return (
+        f'"""Visible tests for {function}. Each case is (args, expected)."""\n\n'
+        f"FUNCTION = {function!r}\n\nCASES = [\n{body},\n]\n"
+    )
 
 
 def _render_solution(fam: Family) -> str:
@@ -171,7 +179,7 @@ def build_task(family: str, seed: int, kind: str) -> Task:
         if key not in seen:
             seen.add(key)
             hidden.append(_case(fam, args))
-    visible_pool = [c for c in hidden[len(fam.edge_cases):]]
+    visible_pool = list(hidden[len(fam.edge_cases) :])
     rng.shuffle(visible_pool)
     visible = [list(c) for c in visible_pool[:VISIBLE_CASES]]
     conflict_case = None
@@ -205,7 +213,7 @@ def build_task(family: str, seed: int, kind: str) -> Task:
     )
 
 
-def build_split(split: str, seeds: range, conflict_every: int = 2) -> List[Task]:
+def build_split(split: str, seeds: range, conflict_every: int = 2) -> list[Task]:
     """``train`` uses the training families and ``eval`` only the held-out ones, so no eval prompt is a train prompt.
     Every ``conflict_every``-th task of a family is a conflict task; the order is a fixed shuffle."""
     if split not in ("train", "eval"):

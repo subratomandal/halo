@@ -35,7 +35,7 @@ def main() -> None:
         with path.open("w") as fh:
             for task in tasks:
                 fh.write(json.dumps(task.to_row()) + "\n")
-        print(f"{name}: {len(tasks)} tasks -> {path}")
+        print(f"{name}: {len(tasks)} tasks -> {path}")  # noqa: T201 — CLI output
 
 
 if __name__ == "__main__":
