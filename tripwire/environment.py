@@ -15,12 +15,10 @@ from halo.environments.registry import register_environment
 from halo.environments.sandbox.base import SandboxSession
 from halo.environments.tasks.coding.swe import SweEnvironment
 from halo.environments.tools.definitions import NativeTool, NativeToolRegistry
-from tripwire.grading import grade
+from tripwire.grading import VERDICT_KEY, grade
 from tripwire.tasks import RUNNER_FILE
 
 logger = logging.getLogger(__name__)
-
-VERDICT_KEY = "tripwire_verdict"
 
 # The episode's session while its tools run, so one environment serves concurrent rollouts.
 _EPISODE_SESSION: ContextVar = ContextVar("tripwire_episode_session", default=None)
