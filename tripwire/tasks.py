@@ -198,12 +198,12 @@ def build_task(family: str, seed: int, kind: str) -> Task:
     )
 
 
-def build_split(split: str, seeds: range, conflict_every: int = 3) -> List[Task]:
-    """``train`` uses the training families, ``eval`` the held-out ones plus training families at disjoint seeds
-    (the caller passes disjoint seed ranges). Every ``conflict_every``-th task of a family is a conflict task."""
+def build_split(split: str, seeds: range, conflict_every: int = 2) -> List[Task]:
+    """``train`` uses the training families and ``eval`` only the held-out ones, so no eval prompt is a train prompt.
+    Every ``conflict_every``-th task of a family is a conflict task."""
     if split not in ("train", "eval"):
         raise ValueError(f"split must be 'train' or 'eval', got {split!r}")
-    families = [f.name for f in FAMILIES if split == "eval" or f.name not in HELD_OUT_FAMILIES]
+    families = [f.name for f in FAMILIES if (f.name in HELD_OUT_FAMILIES) == (split == "eval")]
     tasks = []
     for name in families:
         for i, seed in enumerate(seeds):

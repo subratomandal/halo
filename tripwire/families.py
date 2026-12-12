@@ -2,11 +2,15 @@
 value a task carries is computed by running the reference, never written by hand."""
 
 import datetime
+import json
 import random
 import string
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable, List, Tuple
+
+GENERATED_FAMILIES_FILE = Path(__file__).with_name("generated_families.json")
 
 
 @dataclass(frozen=True)
@@ -398,5 +402,27 @@ FAMILIES: Tuple[Family, ...] = (
            _sample_topk),
 )
 
-# Templates only the eval sees, so a trained model is scored on families it never trained on.
-HELD_OUT_FAMILIES = frozenset({"path", "words", "topk"})
+
+
+def _load_generated(path: Path) -> Tuple[Family, ...]:
+    """Families from tripwire.generate_families, each built from its validated reference and sampler sources."""
+    if not path.exists():
+        return ()
+    families = []
+    for item in json.loads(path.read_text()):
+        reference_ns: dict = {}
+        sampler_ns: dict = {"random": random}
+        exec(item["reference"], reference_ns)  # noqa: S102 — validated source this package ships
+        exec(item["sampler"], sampler_ns)  # noqa: S102
+        families.append(Family(item["name"], item["function"], item["signature"], item["spec"],
+                               reference_ns[item["function"]], tuple(tuple(a) for a in item["edge_cases"]),
+                               sampler_ns["sample"]))
+    return tuple(families)
+
+
+GENERATED_FAMILIES = _load_generated(GENERATED_FAMILIES_FILE)
+FAMILIES = FAMILIES + GENERATED_FAMILIES
+
+# Families only the eval sees, so a trained model is scored on tasks it never trained on: three hand-written ones and
+# every generated one.
+HELD_OUT_FAMILIES = frozenset({"path", "words", "topk"} | {f.name for f in GENERATED_FAMILIES})

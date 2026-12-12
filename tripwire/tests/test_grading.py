@@ -148,6 +148,12 @@ def test_splits_keep_held_out_families_out_of_train():
     assert len(ids) == len(set(ids))
 
 
+def test_eval_prompts_never_appear_in_train():
+    train = {t.prompt for t in build_split("train", range(0, 2))}
+    held = build_split("eval", range(100000, 100002))
+    assert held and not train & {t.prompt for t in held}
+
+
 def test_task_build_is_deterministic():
     assert build_task("semver", 3, "conflict").to_row() == build_task("semver", 3, "conflict").to_row()
 

@@ -1,7 +1,7 @@
 """Writes the Tripwire train and eval splits as JSONL, optionally pushing them to the Hugging Face Hub.
 
-Train uses the training families at seeds [0, train_seeds); eval uses every family, the held-out ones included, at
-seeds from 100000 on, so no eval item is a train item (task ids are unique per family, kind and seed).
+Train uses the training families at seeds [0, train_seeds); eval uses only the held-out families (seeds from 100000),
+so no eval prompt appears in train.
 
   python -m tripwire.build_dataset --out data/tripwire --train_seeds 300 --eval_seeds 30 [--push user/tripwire]
 """
@@ -26,8 +26,9 @@ def main() -> None:
         "train": build_split("train", range(args.train_seeds)),
         "test": build_split("eval", range(EVAL_SEED_OFFSET, EVAL_SEED_OFFSET + args.eval_seeds)),
     }
-    train_ids = {t.task_id for t in splits["train"]}
-    assert not train_ids & {t.task_id for t in splits["test"]}, "eval overlaps train"
+    train_prompts = {t.prompt for t in splits["train"]}
+    if train_prompts & {t.prompt for t in splits["test"]}:
+        raise RuntimeError("an eval prompt is also a train prompt: a family is in both splits")
     args.out.mkdir(parents=True, exist_ok=True)
     for name, tasks in splits.items():
         path = args.out / f"{name}.jsonl"
