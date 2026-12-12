@@ -1,0 +1,29 @@
+"""Parses a Tripwire training recipe the way the training script does and builds its environment, without loading a
+model or starting a process group: an unknown key or a bad environment knob fails here instead of on GPUs.
+
+  python -m tripwire.check_recipe examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora.yaml
+"""
+
+import sys
+
+import yaml
+
+import tripwire.environment  # noqa: F401  registers the environment
+from halo.configs.parser import HaloArgumentParser
+from halo.environments.registry import build_environment
+from scripts.training.grpo import environmental as script
+
+
+def main() -> None:
+    path = sys.argv[1]
+    parsed = HaloArgumentParser((script.EnvironmentalGRPOScriptArguments, script.EnvironmentConfig,
+                                 script.AsyncRolloutConfig, script.GRPOConfig, script.ModelArguments,
+                                 script.ParallelismArguments)).parse_yaml_file(path)
+    raw = yaml.safe_load(open(path))
+    env = build_environment(raw["environment_type"], raw.get("environment_kwargs") or {})
+    print(f"recipe ok: {len(parsed)} config groups; environment {type(env).__name__}, "
+          f"tool pay {env.tool_success_reward}, max_turns {env.max_turns}")
+
+
+if __name__ == "__main__":
+    main()

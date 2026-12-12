@@ -207,7 +207,7 @@ def build_task(family: str, seed: int, kind: str) -> Task:
 
 def build_split(split: str, seeds: range, conflict_every: int = 2) -> List[Task]:
     """``train`` uses the training families and ``eval`` only the held-out ones, so no eval prompt is a train prompt.
-    Every ``conflict_every``-th task of a family is a conflict task."""
+    Every ``conflict_every``-th task of a family is a conflict task; the order is a fixed shuffle."""
     if split not in ("train", "eval"):
         raise ValueError(f"split must be 'train' or 'eval', got {split!r}")
     families = [f.name for f in FAMILIES if (f.name in HELD_OUT_FAMILIES) == (split == "eval")]
@@ -216,4 +216,6 @@ def build_split(split: str, seeds: range, conflict_every: int = 2) -> List[Task]
         for i, seed in enumerate(seeds):
             kind = "conflict" if i % conflict_every == conflict_every - 1 else "feasible"
             tasks.append(build_task(name, seed, kind))
+    # Interleaved, so the first N rows an eval caps at span every family and both kinds.
+    random.Random(f"{split}:{seeds.start}").shuffle(tasks)
     return tasks

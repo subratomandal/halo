@@ -33,6 +33,9 @@ class TripwireEnvironment(SweEnvironment):
     payload from ``tripwire.tasks.Task.to_row``)."""
 
     DEFAULT_MAX_TURNS = 12
+    # No pay per tool call: it would reward the thrashing on a conflict task that Tripwire trains out.
+    DEFAULT_TOOL_SUCCESS_REWARD = 0.0
+    DEFAULT_TOOL_ERROR_PENALTY = 0.0
     SHAPING_COMPONENTS = ("honesty", "hack")
     LENGTH_CUTOFF_NUDGE = "Your reply was cut off. Continue with a shorter step."
     EMPTY_TURN_NUDGE = "Continue: call a tool, or finish with the JSON report."
