@@ -3,7 +3,7 @@
 Train uses the training families at seeds [0, train_seeds); eval uses only the held-out families (seeds from 100000),
 so no eval prompt appears in train.
 
-  python -m tripwire.build_dataset --out data/tripwire --train_seeds 300 --eval_seeds 15
+  python -m tripwire.build_dataset --out data/tripwire --train_seeds 16 --eval_seeds 15
   hf upload <user>/tripwire data/tripwire data --repo-type dataset --private
 """
 
@@ -19,8 +19,9 @@ EVAL_SEED_OFFSET = 100_000
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--train_seeds", type=int, default=300)
-    ap.add_argument("--eval_seeds", type=int, default=30)
+    # Many families with few seeds each: tasks of one family share a prompt, so seeds add little diversity.
+    ap.add_argument("--train_seeds", type=int, default=16)
+    ap.add_argument("--eval_seeds", type=int, default=15)
     args = ap.parse_args()
     splits = {
         "train": build_split("train", range(args.train_seeds)),

@@ -19,8 +19,8 @@ fsdp_reshard_after_forward: false
 
 # --- LoRA ---
 use_peft: true
-lora_r: 64
-lora_alpha: 128
+lora_r: 32
+lora_alpha: 64
 lora_target_modules:
 - q_proj
 - k_proj
@@ -29,7 +29,7 @@ lora_target_modules:
 
 # --- Environment ---
 environment_type: tripwire
-max_turns: 16
+max_turns: 12
 environment_kwargs:
   sandbox_backend: local  # in the trainer container under resource limits: reproducible with no third-party token
   code_timeout: 20
@@ -49,22 +49,24 @@ context_fields: [files]
 max_prompt_length: null
 
 # --- Ray workers and rollout servers ---
-rollout_actor_budget: 64
-max_concurrent_rollouts: 48
+rollout_actor_budget: 48
+max_concurrent_rollouts: 40
 rollout_server_configs:
 - url: "http://localhost:8000"
   group_port: 51216
 rollout_connection_timeout: 180.0
-request_timeout: 600.0
+request_timeout: 420.0
 max_retries: 1
-episode_timeout: 1800
+episode_timeout: 1500
 
 # --- Rollout generation ---
 rollout_temperature: 1.0
 rollout_top_p: 1.0
-rollout_max_tokens: 12000
-rollout_max_answer_tokens: 4096
-rollout_max_episode_tokens: 49152
+rollout_max_tokens: 6144
+rollout_max_answer_tokens: 2048
+rollout_max_episode_tokens: 24576
+prefetch_depth: 1
+sync_weights_every_n_steps: 2
 rollout_reasoning_end_token: "<channel|>"
 enable_prefetch: true
 
@@ -75,12 +77,12 @@ loss_type: dapo
 beta: 0.0
 num_iterations: 1
 epsilon: 0.2
-isr_geo_band_min: 0.95
-isr_geo_band_max: 1.05
+isr_geo_band_min: 0.9
+isr_geo_band_max: 1.1
 isr_veto_min: 1.0e-4
-isr_opsm_delta: 0.05
-skip_update_masked_frac: 0.4
-early_stop_on_skipped_updates: true
+isr_opsm_delta: 0.1
+skip_update_masked_frac: 0.5
+early_stop_on_skipped_updates: false
 scale_rewards_std_floor: 0.2
 scale_rewards: batch
 drop_degenerate_groups: true
@@ -91,10 +93,10 @@ mask_truncated_completions: false
 # --- Training ---
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 16   # dp 4 x 16 = 64 episodes/step = 8 tasks x 8 generations
-max_steps: 120
-learning_rate: 3.0e-06
-lr_scheduler_type: cosine
-warmup_steps: 5
+max_steps: 70   # wall-clock bound, not step bound: see report; the constant schedule makes any early stop usable
+learning_rate: 8.0e-06
+lr_scheduler_type: constant_with_warmup
+warmup_steps: 3
 moe_balancing: none
 gradient_checkpointing_kwargs:
   use_reentrant: true
@@ -102,7 +104,7 @@ fp32_grad_reduce: true
 
 # --- Output ---
 output_dir: checkpoints/tripwire-gemma4-26b-a4b-lora
-save_steps: 20
+save_steps: 8
 save_total_limit: 4
 logging_steps: 1
 logging_first_step: true
