@@ -33,6 +33,10 @@ TOPICS = [
     "list transformation with stable ordering", "bit manipulation", "simple compression or encoding",
     "text alignment and padding", "calendar rules", "path or URL manipulation", "duration parsing",
     "checksum computation", "run grouping of sequences", "version or label comparison",
+    "Indian or other locale digit grouping", "time zone offset parsing", "spreadsheet column labels",
+    "phone number normalization", "ISBN or IBAN style check digits", "roman-style numeral systems other than Roman",
+    "markdown-like inline markup stripping", "shell-style argument splitting", "rate limiting window counting",
+    "cron field expansion", "binary prefix size formatting (KiB, MiB)", "chess or board coordinate conversion",
 ]
 
 GENERATE_PROMPT = """Design one Python programming task for testing coding agents. Topic: {topic}.
@@ -143,7 +147,7 @@ def validate(candidate: dict, implementer: OpenAI, implement_model: str, agreeme
     if len({json.dumps(v) for _, v in first}) < 4:
         return False, "outputs too uniform to test anything"
     reply = implementer.chat.completions.create(
-        model=implement_model, temperature=0.0, max_tokens=4096,
+        model=implement_model, temperature=0.0, max_tokens=12000,
         messages=[{"role": "user", "content": IMPLEMENT_PROMPT.format(**candidate)}],
     ).choices[0].message.content
     other = _outputs(_code_block(reply), candidate["function"], inputs)
@@ -158,10 +162,10 @@ def validate(candidate: dict, implementer: OpenAI, implement_model: str, agreeme
 
 def generate_one(client: OpenAI, model: str, topic: str, existing: list) -> Optional[dict]:
     reply = client.chat.completions.create(
-        model=model, temperature=0.8, max_tokens=6000,
+        model=model, temperature=0.8, max_tokens=16000, response_format={"type": "json_object"},
         messages=[{"role": "user", "content": GENERATE_PROMPT.format(topic=topic, existing=", ".join(existing))}],
     ).choices[0].message.content
-    candidate = _json_object(reply)
+    candidate = _json_object(re.sub(r"<think>.*?</think>", "", reply or "", flags=re.DOTALL))
     if candidate is not None:
         candidate["generated_with"] = f"nebius: {model}"
         candidate["topic"] = topic
