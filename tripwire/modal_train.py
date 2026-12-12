@@ -231,8 +231,10 @@ def evaluate(seeds: str = "0 1 2", workers: int = 16) -> None:
         _wait_ready(server)
         reference = str(eval_dir / "reference.json")
         _gate("reference", eval_dir / "reference.json", "--url", URL)
+        # Only whether vLLM applied the adapter: one it failed to load scores exactly like the base. A served LoRA's
+        # repeat noise is not zero (its kernels sum in no fixed order), so no noise margin is asked.
         if not _gate("served", eval_dir / "served.json", "--url", URL, "--model_name", SERVED_NAME,
-                     "--reference", reference):  # fmt: skip
+                     "--reference", reference, "--noise_factor", "0"):  # fmt: skip
             raise RuntimeError("the served adapter scores like the base model: read served.json")
         env = {**_trainer_env(), "TRIPWIRE_WORKERS": str(workers), "TRIPWIRE_OUT": str(eval_dir),
                "TRIPWIRE_RECIPE": EVAL_RECIPE}  # fmt: skip

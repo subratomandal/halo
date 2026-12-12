@@ -98,6 +98,8 @@ def main() -> None:
     ap.add_argument("--reference", type=Path)
     ap.add_argument("--adapter_dir", type=Path)
     ap.add_argument("--min_kept", type=float, default=MIN_KEPT)
+    ap.add_argument("--noise_factor", type=float, default=NOISE_FACTOR,
+                    help="0 asks only whether the weights differ from the base at all")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     if args.action == "fold":
@@ -112,7 +114,8 @@ def main() -> None:
     name = args.model_name or args.model
     first, second = prompt_logprobs(args.url, name, texts), prompt_logprobs(args.url, name, texts)
     noise, shift = mean_abs_diff(first, second), mean_abs_diff(base, first)
-    _finish(args.out, {"served_shift": shift, "served_noise": noise}, shift >= max(NOISE_FACTOR * noise, MIN_SHIFT))
+    passed = shift >= max(args.noise_factor * noise, MIN_SHIFT)
+    _finish(args.out, {"served_shift": shift, "served_noise": noise}, passed)
 
 
 if __name__ == "__main__":
