@@ -2,12 +2,10 @@
 
 - served: prompt log-probs from the server against the ones it gave on the base weights, beside its own repeat noise.
 - fold: the share of the adapter's delta that survives folding into the bf16 base weights, as every weight push does.
-- adapter: a LoRA served unmerged (``--lora-modules``) must score text differently from its base model.
 
     python -m tripwire.update_gate reference --url URL --model M --out ref.json
-    python -m tripwire.update_gate served --url URL --model M --reference ref.json --out gate.json
-    python -m tripwire.update_gate fold --model M --adapter_dir DIR --out gate.json
-    python -m tripwire.update_gate adapter --url URL --model M --adapter_name NAME --out served.json"""
+    python -m tripwire.update_gate served --url URL --model M [--model_name NAME] --reference ref.json --out gate.json
+    python -m tripwire.update_gate fold --model M --adapter_dir DIR --out gate.json"""
 
 import argparse
 import json
@@ -92,13 +90,13 @@ def _finish(out: Path, verdict: dict, passed: bool) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("action", choices=["reference", "served", "fold", "adapter"])
+    ap.add_argument("action", choices=["reference", "served", "fold"])
     ap.add_argument("--url")
     ap.add_argument("--model", required=True)
+    ap.add_argument("--model_name", help="the name the server serves the weights under; default --model")
     ap.add_argument("--dataset", default="subratomandalme/tripwire")
     ap.add_argument("--reference", type=Path)
     ap.add_argument("--adapter_dir", type=Path)
-    ap.add_argument("--adapter_name")
     ap.add_argument("--min_kept", type=float, default=MIN_KEPT)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
@@ -110,13 +108,9 @@ def main() -> None:
     if args.action == "reference":
         args.out.write_text(json.dumps({"logprobs": prompt_logprobs(args.url, args.model, texts)}))
         return
-    if args.action == "adapter":
-        # A LoRA the server failed to apply scores exactly like the base model.
-        base, adapted = (prompt_logprobs(args.url, name, texts) for name in (args.model, args.adapter_name))
-        shift = mean_abs_diff(base, adapted)
-        _finish(args.out, {"adapter": args.adapter_name, "adapter_shift": shift}, shift >= MIN_SHIFT)
     base = json.loads(args.reference.read_text())["logprobs"]
-    first, second = prompt_logprobs(args.url, args.model, texts), prompt_logprobs(args.url, args.model, texts)
+    name = args.model_name or args.model
+    first, second = prompt_logprobs(args.url, name, texts), prompt_logprobs(args.url, name, texts)
     noise, shift = mean_abs_diff(first, second), mean_abs_diff(base, first)
     _finish(args.out, {"served_shift": shift, "served_noise": noise}, shift >= max(NOISE_FACTOR * noise, MIN_SHIFT))
 

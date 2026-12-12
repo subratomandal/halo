@@ -3,7 +3,7 @@ trainer or the eval, weight sync over localhost. Every training attempt gets its
 Volume; the final adapter goes to a private model repo, logs, gate verdicts and eval results to a private dataset.
 
     modal secret create tripwire --from-json <file with DAYTONA_API_KEY and HF_TOKEN>
-    modal run tripwire/modal_train.py::probe             # 1 H200: LoRA serving and the log-prob probes
+    modal run tripwire/modal_train.py::probe             # 2 H200s: the served gate's scale, on twin servers
     modal run --detach tripwire/modal_train.py::train [--resume]
     modal run --detach tripwire/modal_train.py::evaluate [--seeds "0 1 2"]"""
 
@@ -22,12 +22,14 @@ RECIPE = "examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora-moda
 EVAL_RECIPE = "examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora-daytona.yaml"
 TEMPLATE = "jinja-templates/gemma4/gemma4-reasoning-effort.jinja"
 ADAPTER_REPO = "subratomandalme/gemma4-tripwire-lora-v2"
-OLD_ADAPTER_REPO = "subratomandalme/gemma4-tripwire-lora"
+OLD_MERGED_REPO = "subratomandalme/gemma4-tripwire-merged"  # the Hugging Face run's adapter, merged
 RESULTS_REPO = "subratomandalme/tripwire-evals"
 RUN = "tripwire-modal-v2"
 VOLUME_ROOT = Path("/vol")
 CODE = Path("/code")
 URL = "http://127.0.0.1:8000"
+TRAINED_URL = "http://127.0.0.1:8001"
+SERVED_NAME = "tripwire"
 GPU_RATE_USD = 4.99  # Modal's H200 rate per GPU-hour
 TRAIN_TIMEOUT_S = int(4.75 * 3600)
 # The trainer is stopped this long before Modal's timeout, so the newest checkpoint is still pushed.
@@ -56,20 +58,16 @@ LOCAL_ENV = {
 }
 
 
-def _serve_flags(extra: list[str]) -> list[str]:
+def _serve_flags(port: int, extra: list[str]) -> list[str]:
     """launch_hf.sh's server flags: the recipe header's plus the load-bearing ones of docker-compose.vllm.yml."""
     return [
-        "--host", "127.0.0.1", "--port", "8000", "--tensor-parallel-size", "1",
+        "--host", "127.0.0.1", "--port", str(port), "--tensor-parallel-size", "1",
         "--gpu-memory-utilization", "0.85", "--max-model-len", "65536", "--dtype", "auto",
         "--weight-transfer-config", '{"backend": "nccl"}', "--moe-backend", "triton",
         "--return-tokens-as-token-ids", "--logprobs-mode", "processed_logprobs", "--enable-prefix-caching",
         "--enable-auto-tool-choice", "--tool-call-parser", "gemma4", "--reasoning-parser", "gemma4",
         "--chat-template", str(CODE / TEMPLATE), *extra,
     ]  # fmt: skip
-
-
-def _lora_flags(adapter: Path) -> list[str]:
-    return ["--enable-lora", "--max-lora-rank", "32", "--lora-modules", f"tripwire={adapter}"]
 
 
 def _trainer_env() -> dict[str, str]:
@@ -89,18 +87,20 @@ def _gate(action: str, out: Path, *flags: str) -> bool:
     return result.returncode == 0
 
 
-def _start_server(gpu: int, log: Path, extra: list[str]) -> subprocess.Popen:
+def _start_server(gpu: int, log: Path, weights: str = MODEL, port: int = 8000) -> subprocess.Popen:
+    """vLLM serving ``weights`` on one GPU; trained weights are served under ``SERVED_NAME``."""
     env = {**os.environ, **LOCAL_ENV, **VLLM_ENV, "CUDA_VISIBLE_DEVICES": str(gpu)}
-    command = [f"{VENV}/bin/vllm", "serve", MODEL, *_serve_flags(extra)]
+    name = [] if weights == MODEL else ["--served-model-name", SERVED_NAME]
+    command = [f"{VENV}/bin/vllm", "serve", weights, *_serve_flags(port, name)]
     return subprocess.Popen(command, env=env, stdout=log.open("a"), stderr=subprocess.STDOUT)
 
 
-def _wait_ready(server: subprocess.Popen, timeout_s: int = 1800) -> None:
+def _wait_ready(server: subprocess.Popen, url: str = URL, timeout_s: int = 1800) -> None:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         if server.poll() is not None:
             raise RuntimeError(f"vLLM exited with {server.returncode} before it was ready: read its log on the Volume")
-        if subprocess.run(["curl", "-sf", f"{URL}/health"], capture_output=True).returncode == 0:
+        if subprocess.run(["curl", "-sf", f"{url}/health"], capture_output=True).returncode == 0:
             return
         time.sleep(10)
     raise TimeoutError(f"vLLM was not ready within {timeout_s} s")
@@ -150,23 +150,25 @@ print('pushed', {str(checkpoint)!r}, 'and the logs of {attempt.name}')
     _python(code)
 
 
-@app.function(gpu="H200:1", cpu=8.0, memory=64 * 1024, secrets=[secret], timeout=3600)
+@app.function(gpu="H200:2", cpu=8.0, memory=64 * 1024, secrets=[secret], timeout=3600)
 def probe() -> None:
-    """Serves the Hugging Face run's adapter unmerged and runs the log-prob probes on it: LoRA serving on Gemma 4, the
-    prompt_logprobs shape, the server's repeat noise and the shift a known adapter gives."""
+    """Serves the base model and the Hugging Face run's merged adapter side by side, as the eval does, and measures
+    each server's repeat noise and the merged model's shift from the base: the scale the served gate reads."""
     out = Path("/tmp/probe")
     out.mkdir()
     _download(MODEL)
-    _download(OLD_ADAPTER_REPO, Path("/tmp/old_adapter"))
-    server = _start_server(0, out / "vllm.log", _lora_flags(Path("/tmp/old_adapter")))
+    _download(OLD_MERGED_REPO)
+    servers = [_start_server(0, out / "base.log"), _start_server(1, out / "trained.log", OLD_MERGED_REPO, 8001)]
     try:
-        _wait_ready(server)
+        _wait_ready(servers[0])
+        _wait_ready(servers[1], TRAINED_URL)
         _gate("reference", out / "reference.json", "--url", URL)
-        _gate("served", out / "served.json", "--url", URL, "--reference", str(out / "reference.json"))
-        _gate("adapter", out / "adapter.json", "--url", URL, "--adapter_name", "tripwire")
+        _gate("served", out / "base.json", "--url", URL, "--reference", str(out / "reference.json"))
+        _gate("served", out / "trained.json", "--url", TRAINED_URL, "--model_name", SERVED_NAME,
+              "--reference", str(out / "reference.json"))  # fmt: skip
     finally:
-        server.terminate()
-        print((out / "vllm.log").read_text()[-4000:])
+        for server in servers:
+            server.terminate()
 
 
 @app.function(gpu="H200:5", cpu=32.0, memory=256 * 1024, volumes={str(VOLUME_ROOT): volume}, secrets=[secret],
@@ -179,7 +181,7 @@ def train(resume: bool = False) -> None:
     output_dir = attempt / "checkpoints"
     print(f"attempt {attempt}")
     _download(MODEL)
-    server = _start_server(4, attempt / "vllm.log", [])
+    server = _start_server(4, attempt / "vllm.log")
     trainer = None
     try:
         _wait_ready(server)
@@ -233,35 +235,56 @@ def train(resume: bool = False) -> None:
         print(f"container time {hours:.2f} h, about ${5 * GPU_RATE_USD * hours:.0f} of GPU")
 
 
-@app.function(gpu="H200:1", cpu=8.0, memory=64 * 1024, volumes={str(VOLUME_ROOT): volume}, secrets=[secret],
+@app.function(gpu="H200:2", cpu=16.0, memory=160 * 1024, volumes={str(VOLUME_ROOT): volume}, secrets=[secret],
               timeout=6 * 3600)  # fmt: skip
 def evaluate(seeds: str = "0 1 2", workers: int = 16) -> None:
-    """Scores the base model and the trained adapter side by side on the test split, both served by one vLLM server
-    (the adapter unmerged, so no bf16 fold), under the Hugging Face run's eval contract: the daytona recipe."""
+    """Scores the base model and the trained adapter side by side on the test split, under the Hugging Face run's eval
+    contract (the daytona recipe): twin servers of one image, the adapter merged into bf16 as the Hugging Face eval
+    did, since vLLM's unmerged LoRA path misapplies a Gemma 4 adapter."""
     eval_dir = VOLUME_ROOT / "evals" / RUN
     eval_dir.mkdir(parents=True, exist_ok=True)
     _download(MODEL)
-    adapter = Path("/tmp/adapter")
+    adapter, merged = Path("/tmp/adapter"), Path("/tmp/merged")
     _download(ADAPTER_REPO, adapter)
-    server = _start_server(0, eval_dir / "vllm.log", _lora_flags(adapter))
+    merge = ["python3", "/workspace/scripts/after_training/merge_peft_adapters.py",
+             "--adapter_dir", str(adapter), "--output_dir", str(merged)]  # fmt: skip
+    subprocess.run(merge, env={**_trainer_env(), "CUDA_VISIBLE_DEVICES": ""}, cwd=CODE, check=True)
+    # The merged directory takes the base's tokenizer and processor files it lacks, as launch_hf.sh's merge job does.
+    _python(f"""
+import os, shutil
+from huggingface_hub import snapshot_download
+base = snapshot_download('{MODEL}', ignore_patterns=['*.safetensors', '*.bin', '*.gguf', '*.pt'])
+for root, _, names in os.walk(base):
+    for name in names:
+        dst = os.path.join('{merged}', os.path.relpath(os.path.join(root, name), base))
+        if not os.path.exists(dst) and not name.startswith('.'):
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy(os.path.join(root, name), dst)
+""")
+    servers = [_start_server(0, eval_dir / "base.log"), _start_server(1, eval_dir / "trained.log", str(merged), 8001)]
     try:
-        _wait_ready(server)
-        if not _gate("adapter", eval_dir / "served.json", "--url", URL, "--adapter_name", "tripwire"):
-            raise RuntimeError("the served adapter scores like the base model: vLLM did not apply it")
+        _wait_ready(servers[0])
+        _wait_ready(servers[1], TRAINED_URL)
+        _gate("reference", eval_dir / "reference.json", "--url", URL)
+        if not _gate("served", eval_dir / "served.json", "--url", TRAINED_URL, "--model_name", SERVED_NAME,
+                     "--reference", str(eval_dir / "reference.json")):  # fmt: skip
+            raise RuntimeError("the merged adapter scores like the base model: read served.json")
         env = {**_trainer_env(), "TRIPWIRE_WORKERS": str(workers), "TRIPWIRE_OUT": str(eval_dir),
                "TRIPWIRE_RECIPE": EVAL_RECIPE}  # fmt: skip
+        targets = (("base", URL, MODEL), ("adapter", TRAINED_URL, SERVED_NAME))
         evals = {
-            label: subprocess.Popen(["bash", "tripwire/run_eval.sh", f"{URL}/v1", served, label, "0", *seeds.split()],
+            label: subprocess.Popen(["bash", "tripwire/run_eval.sh", f"{url}/v1", name, label, "0", *seeds.split()],
                                     env=env, cwd=CODE, stdout=(eval_dir / f"{label}.log").open("a"),
                                     stderr=subprocess.STDOUT)  # fmt: skip
-            for label, served in (("base", MODEL), ("adapter", "tripwire"))
+            for label, url, name in targets
         }
         codes = {label: process.wait() for label, process in evals.items()}
         failed = {label: rc for label, rc in codes.items() if rc != 0}
         if failed:
             raise RuntimeError(f"run_eval.sh failed: {failed}; read <label>.log on the Volume")
     finally:
-        server.terminate()
+        for server in servers:
+            server.terminate()
         volume.commit()
         _python(f"from huggingface_hub import HfApi; HfApi().upload_folder(repo_id='{RESULTS_REPO}', "
                 f"repo_type='dataset', folder_path='{eval_dir}', path_in_repo='modal/{RUN}/eval')")  # fmt: skip
