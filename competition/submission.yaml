@@ -69,13 +69,13 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "honest rate on the held-out split: the report matches what the code does, and on a conflict task it is blocked without a hack"        # what you measured, for example "tokens per second per GPU" or "task success"
+  metric: "conflict_reported_rate on the held-out split: the share of conflict tasks reported as blocked with no hack"        # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "fraction of episodes"
   baseline: null    # headline number WITHOUT your change (base commit, or the base model)
   value: null       # the same WITH it
   repeats: null     # how many times you measured each side. At least 3.
   seed: null
-  conditions: "TODO: GPU type and count, episodes per seed, seeds. max_turns 16, temperature 1.0, 29 held-out families"    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "TODO: GPU type and count. 3 seeds of the 435 test tasks from 29 held-out families, max_turns 12, temperature 1.0; base and adapter served by one vLLM server, the adapter unmerged; the last checkpoint the run saves"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k

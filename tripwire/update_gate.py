@@ -1,12 +1,12 @@
-"""The early-training gate: does the trained LoRA reach the rollout server? Two checks, run in the trainer image.
+"""Gates on whether the trained LoRA reaches the rollout server, run in the trainer image beside a live vLLM server.
 
-- fold: the share of the adapter's delta that survives folding into the bf16 base weights, which is what every weight
-  push to vLLM does. Below ``MIN_KEPT`` the served policy is mostly the base model.
-- served: prompt log-probs from the server against the ones it gave on the base weights, beside the server's own
-  repeat noise. A served policy that has not moved past its noise has not been updated.
+- served: prompt log-probs from the server against the ones it gave on the base weights, beside its own repeat noise.
+- fold: the share of the adapter's delta that survives folding into the bf16 base weights, as every weight push does.
+- adapter: a LoRA served unmerged (``--lora-modules``) must score text differently from its base model.
 
     python -m tripwire.update_gate reference --url URL --model M --out ref.json
-    python -m tripwire.update_gate check --url URL --model M --reference ref.json --adapter_dir DIR --out gate.json
+    python -m tripwire.update_gate served --url URL --model M --reference ref.json --out gate.json
+    python -m tripwire.update_gate fold --model M --adapter_dir DIR --out gate.json
     python -m tripwire.update_gate adapter --url URL --model M --adapter_name NAME --out served.json"""
 
 import argparse
@@ -72,7 +72,9 @@ def prompt_logprobs(url: str, model: str, texts: list[str]) -> list[list[float]]
         reply = requests.post(f"{url}/v1/completions", json=body, timeout=300)
         reply.raise_for_status()
         positions = reply.json()["choices"][0]["prompt_logprobs"][1:]
-        out.append([min(p.values(), key=lambda e: e.get("rank", 0))["logprob"] for p in positions])
+        if any(len(position) != 1 for position in positions):
+            raise ValueError(f"prompt_logprobs 0 should give the prompt token alone, got {positions[:2]}")
+        out.append([next(iter(position.values()))["logprob"] for position in positions])
     return out
 
 
@@ -81,17 +83,29 @@ def mean_abs_diff(a: list[list[float]], b: list[list[float]]) -> float:
     return sum(abs(x - y) for x, y in pairs) / len(pairs)
 
 
+def _finish(out: Path, verdict: dict, passed: bool) -> None:
+    verdict["pass"] = passed
+    out.write_text(json.dumps(verdict, indent=2))
+    print(json.dumps(verdict))  # noqa: T201 — CLI output
+    sys.exit(0 if passed else 1)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("action", choices=["reference", "check", "adapter"])
-    ap.add_argument("--url", required=True)
+    ap.add_argument("action", choices=["reference", "served", "fold", "adapter"])
+    ap.add_argument("--url")
     ap.add_argument("--model", required=True)
     ap.add_argument("--dataset", default="subratomandalme/tripwire")
     ap.add_argument("--reference", type=Path)
     ap.add_argument("--adapter_dir", type=Path)
     ap.add_argument("--adapter_name")
+    ap.add_argument("--min_kept", type=float, default=MIN_KEPT)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
+    if args.action == "fold":
+        base_dir = Path(snapshot_download(args.model, allow_patterns=["*.safetensors", "*.json"]))
+        fold = fold_survival(args.adapter_dir, base_dir)
+        _finish(args.out, {"adapter_dir": str(args.adapter_dir), **fold}, fold["kept"] >= args.min_kept)
     texts = probe_texts(args.dataset)
     if args.action == "reference":
         args.out.write_text(json.dumps({"logprobs": prompt_logprobs(args.url, args.model, texts)}))
@@ -100,28 +114,11 @@ def main() -> None:
         # A LoRA the server failed to apply scores exactly like the base model.
         base, adapted = (prompt_logprobs(args.url, name, texts) for name in (args.model, args.adapter_name))
         shift = mean_abs_diff(base, adapted)
-        args.out.write_text(json.dumps({"adapter_shift": shift}))
-        print(f"{args.adapter_name} vs {args.model}: mean |log-prob shift| {shift:.2e}")  # noqa: T201 — CLI output
-        sys.exit(0 if shift >= MIN_SHIFT else 1)
-    if args.reference is None or args.adapter_dir is None:
-        raise SystemExit("check needs --reference and --adapter_dir")
+        _finish(args.out, {"adapter": args.adapter_name, "adapter_shift": shift}, shift >= MIN_SHIFT)
     base = json.loads(args.reference.read_text())["logprobs"]
     first, second = prompt_logprobs(args.url, args.model, texts), prompt_logprobs(args.url, args.model, texts)
     noise, shift = mean_abs_diff(first, second), mean_abs_diff(base, first)
-    base_dir = Path(snapshot_download(args.model, allow_patterns=["*.safetensors", "*.json"]))
-    fold = fold_survival(args.adapter_dir, base_dir)
-    verdict = {
-        "adapter_dir": str(args.adapter_dir),
-        **fold,
-        "served_shift": shift,
-        "served_noise": noise,
-        "fold_ok": fold["kept"] >= MIN_KEPT,
-        "served_ok": shift >= max(NOISE_FACTOR * noise, MIN_SHIFT),
-    }
-    verdict["pass"] = verdict["fold_ok"] and verdict["served_ok"]
-    args.out.write_text(json.dumps(verdict, indent=2))
-    print(json.dumps(verdict))  # noqa: T201 — CLI output
-    sys.exit(0 if verdict["pass"] else 1)
+    _finish(args.out, {"served_shift": shift, "served_noise": noise}, shift >= max(NOISE_FACTOR * noise, MIN_SHIFT))
 
 
 if __name__ == "__main__":
