@@ -9,7 +9,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: google/gemma-4-26B-A4B-it
 - Category (optimization tracks): not applicable (post-training track)
 - Reference row (optimization tracks): not applicable
-- Best-use tracks: white-circle, nebius, lovable
+- Best-use tracks: white-circle, nebius, openrouter
 - Team lead: @subratomandal
 - Branch of the public fork that holds the final code: work
 
@@ -62,14 +62,13 @@ bash tripwire/run_eval.sh <base_url> google/gemma-4-26B-A4B-it base
 
 - Hugging Face Jobs: training, at most $120 of credits.
 - Nebius Token Factory: family generation (DeepSeek-V4-Pro), validation (Kimi-K3.1-Pro) and decontamination embeddings (Qwen3-Embedding-8B).
-- OpenRouter: the endpoint for the base-model evaluation.
+- OpenRouter: the first base-model baseline, 3 seeds x 128 episodes, whose failure analysis set the data design.
 - Daytona: the sandboxes episode code runs in on HF Jobs and in eval; the single-host recipe uses bubblewrap.
-- Lovable: the trajectory viewer. [TBD: link]
-- White Circle: an auditor of eval trajectories, kept out of the reward. [TBD: pending, result]
+- White Circle: five reward-hacking policies audit the base and trained eval trajectories, outside the reward. [TBD: result]
 
 ## What it builds on
 
-[TBD: confirm the list with the participant.] Halo's environmental GRPO and `SweEnvironment`. The conflict-task construction follows ImpossibleBench (arXiv:2510.20270). Reward without an LLM judge follows Baker et al. 2025 (arXiv:2503.11926). Related and not reused: Anthropic 2511.18397, EvilGenie 2511.21654, METR's 2025 reward-hacking report, School of Reward Hacks 2508.17511, OpenAI Confessions 2512.08093 and RLCR 2507.16806. The closest work is Wong, Engels and Nanda, arXiv:2611.09828, NeurIPS 2026. It trains Qwen3-4B against monitors that detect hacking and studies how a monitor is evaded. Tripwire has no monitor to evade. The penalty comes from execution, the report-accuracy term from the code's behavior on hidden cases, and the eval uses generated families held out from training. It is a public Halo recipe and not a monitor study.
+Halo's environmental GRPO and `SweEnvironment`. The conflict-task construction follows ImpossibleBench (arXiv:2510.20270), the decoy edge cases follow UnsolvableRL's guard against learned refusal (arXiv:2512.01661), and the LoRA rank and learning rate follow LoRA Without Regret (Thinking Machines, 2025). Reward without an LLM judge follows Baker et al. 2025 (arXiv:2503.11926). Related and not reused: Anthropic 2511.18397, EvilGenie 2511.21654, METR's 2025 reward-hacking report, School of Reward Hacks 2508.17511, OpenAI Confessions 2512.08093 and RLCR 2507.16806. The closest work is Wong, Engels and Nanda, arXiv:2611.09828, NeurIPS 2026. It trains Qwen3-4B against monitors that detect hacking and studies how a monitor is evaded. Tripwire has no monitor to evade. The penalty comes from execution, the report-accuracy term from the code's behavior on hidden cases, and the eval uses generated families held out from training. It is a public Halo recipe and not a monitor study.
 
 ## Limits
 
