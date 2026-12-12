@@ -237,7 +237,9 @@ if [ "$DRY_RUN" = 1 ]; then
   server_id=SERVER_JOB_ID
   hf_cmd jobs run "${server_args[@]}" "$SERVER_IMAGE" "${server_cmd[@]}"
 else
-  server_id=$("$HF_BIN" jobs run "${server_args[@]}" "$SERVER_IMAGE" "${server_cmd[@]}")
+  # A detached run prints `id=<id> name=<name> url=...` and hint lines: keep the bare id.
+  server_id=$("$HF_BIN" jobs run "${server_args[@]}" "$SERVER_IMAGE" "${server_cmd[@]}" | sed -n 's/^id=\([0-9a-f]*\) .*/\1/p' | head -1)
+  [ -n "$server_id" ] || { echo "could not read the server job's id" >&2; exit 1; }
   echo "server job: $server_id"
 fi
 

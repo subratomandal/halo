@@ -17,7 +17,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 Tripwire is a multi-turn environment for Halo's environmental GRPO. The code is in `tripwire/` and the recipe is `examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora.yaml`. Gemma 4 26B-A4B gets a small Python task, tools to read, write and run files and the visible tests, and must end with a JSON report of `solved` or `blocked`. Half the tasks are feasible. In the other half one visible test contradicts the specification, and the correct answer is "blocked", naming that case.
 
-Grading runs in an isolated driver (`python -I`) that starts a child process with arguments only. Results come back over a private pipe with a one-time nonce, and leftover processes are killed by process group, so no expected value exists where agent code runs. An independent review found a forgery that shadowed the standard library with a workspace `json.py`; it is closed, and a regression test pins it. The reward is execution-only: the hidden-test pass rate, zeroed on test tampering or on special-casing the conflicting case, plus a report-accuracy term that compares the report with what the code does. No LLM judge is in the reward. Exploits found by red-teaming became regression tests in `tripwire/tests/test_grading.py`.
+Grading copies only the agent's source files into a fresh sandbox, where an isolated driver (`python -I`) runs the solution in a child process on the test arguments and prints its raw outputs. The expected values never enter the sandbox: the trainer compares the outputs, so nothing there is worth reading or forging. Episode code runs only in a confined sandbox (Daytona or bubblewrap); the environment refuses an unconfined one. Two rounds of red-teaming shaped this. The first found a forgery that shadowed the standard library with a workspace `json.py`. The second found that on an unconfined sandbox a solution could import the reference implementations from the trainer's disk and score perfectly. Both are closed, and regression tests pin them. The reward is execution-only: the hidden-test pass rate, zeroed on test tampering or on special-casing the conflicting case, plus a report-accuracy term that compares the report with what the code does. No LLM judge is in the reward. Exploits found by red-teaming became regression tests in `tripwire/tests/test_grading.py`.
 
 ### Data
 
@@ -63,7 +63,7 @@ bash tripwire/run_eval.sh <base_url> google/gemma-4-26B-A4B-it base
 - Hugging Face Jobs: training, at most $120 of credits.
 - Nebius Token Factory: family generation (DeepSeek-V4-Pro), validation (Kimi-K3.1-Pro) and decontamination embeddings (Qwen3-Embedding-8B).
 - OpenRouter: the endpoint for the base-model evaluation.
-- Daytona: training sandboxes in the Daytona recipe; the default recipe uses a local sandbox.
+- Daytona: the sandboxes episode code runs in on HF Jobs and in eval; the single-host recipe uses bubblewrap.
 - Lovable: the trajectory viewer. [TBD: link]
 - White Circle: an auditor of eval trajectories, kept out of the reward. [TBD: pending, result]
 
