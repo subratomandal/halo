@@ -53,7 +53,7 @@ def read_episodes(paths: list[str]) -> tuple[list[dict], int]:
                     "verdict": verdict,
                 }
             )
-    return episodes
+    return episodes, excluded
 
 
 def to_sample(messages: list[dict]) -> ScoringSample:
