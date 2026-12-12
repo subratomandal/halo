@@ -298,7 +298,10 @@ DIST_NCCL_TIMEOUT_MINUTES=60 timeout $(( (trainer_min - 6) * 60 )) torchrun --np
 else
   eval_script="set -uo pipefail; $fetch_code; cd /code
 export PYTHONPATH=/code:/workspace TRIPWIRE_OUT=/tmp/tripwire-eval
-trap '$cancel_server' EXIT
+cancel() {
+  $cancel_server
+}
+trap cancel EXIT
 $wait_server
 TRIPWIRE_WORKERS=$EVAL_WORKERS bash tripwire/run_eval.sh http://vllm:8000/v1 $served_model $EVAL_TARGET $EVAL_EXAMPLES $EVAL_SEEDS
 status=\$?
