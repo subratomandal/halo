@@ -20,7 +20,7 @@
 # SERVER_CMD_MODE: the image's ENTRYPOINT is `vllm serve` (CMD carries default flags). `replace`: the job command replaces
 # the entrypoint, so the server runs `bash -lc "fetch code; exec vllm serve <model> <flags>"`. `args`: the command is
 # appended to the entrypoint, so the job passes only `<model> <flags>` (the chat template inline, nothing fetched).
-# Knobs: MODE (train|eval|probe), SMOKE (1 = max_steps=2, 20 min timeouts, adapter under smoke/), MAX_HOURS (4; trainer
+# Knobs: MODE (train|eval|probe), SMOKE (1 = max_steps=2, SMOKE_MIN (35) min timeouts, adapter under smoke/), MAX_HOURS (4; trainer
 # timeout, the server gets +30 min), BUDGET_USD (120: refuse to launch when the worst case, every job's flavor $/h x its
 # --timeout, exceeds it), SERVER_FLAVOR (h200) with VLLM_TP (1), TRAINER_FLAVOR (h200x4, 4 ranks as the recipe's
 # dp 4 x 16), EVAL_HOURS (1), ADAPTER_REPO (subratomandalme/gemma4-tripwire-lora, private), MERGED_REPO (the merged
@@ -84,7 +84,7 @@ done
 if [ "$MODE" = probe ]; then
   jobs_spec="cpu-basic:5"
 elif [ "$MODE" = train ]; then
-  if [ "$SMOKE" = 1 ]; then trainer_min=20 server_min=20; else
+  if [ "$SMOKE" = 1 ]; then trainer_min=${SMOKE_MIN:-35} server_min=${SMOKE_MIN:-35}; else
     trainer_min=$(python3 -c "print(round(float('$MAX_HOURS') * 60))") server_min=$((trainer_min + 30)); fi
   jobs_spec="$SERVER_FLAVOR:$server_min $TRAINER_FLAVOR:$trainer_min"
 else
