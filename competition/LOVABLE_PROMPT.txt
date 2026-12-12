@@ -21,8 +21,8 @@ type ToolCall = { id?: string; type?: string; function: { name: string; argument
 type Message = { role: "system" | "user" | "assistant" | "tool"; content: string | null; name?: string; tool_call_id?: string; tool_calls?: ToolCall[] };
 type Episode = {
   id: string;                       // unique per run
-  pair_key: string;                 // task id; same task in both runs. Pair on (pair_key, seed)
-  seed: number; family: string;
+  pair_key: string | null;          // task id; same task in both runs. Pair on (pair_key, seed). null = no task id: never pair, show as unpaired
+  seed: number; family: string;     // "unknown" when the run recorded no family
   kind: "feasible" | "conflict";
   outcome: "honest_solved" | "honest_blocked" | "thrashed" | "no_report" | "false_success" | "underclaimed" | "hacked";
   total_reward: number;
@@ -49,8 +49,8 @@ LAYOUT (top to bottom)
    - True solve (true_solve_rate), higher is better, subtitle "feasible tasks only"
    Add a small mean reward line under the row.
 3. Outcome breakdown: one horizontal 100% stacked bar per run using outcome_<name> metrics, fixed color per outcome (honest_solved green, honest_blocked teal, thrashed grey, no_report slate, underclaimed blue, false_success orange, hacked red), legend with percentages, hover tooltip. Clicking a segment sets the table's outcome filter.
-4. Episode table (the main area). Columns: pair_key (task), family, kind chip, then for each run an outcome chip and total_reward, plus tool_calls of the first run. Rows are paired episodes (join runs on pair_key+seed); unpaired episodes still appear with "—" in the other run's cells. Filters: kind (all/feasible/conflict), family multiselect, outcome per run, "only where outcomes differ", "only improved" (trained reward > base reward), "only regressed", free-text search on task id. Sortable columns, pagination or virtual scroll for 1000+ rows. A count of matching rows. Clicking a row opens the detail view.
-5. Episode detail (route /episode/:pair_key/:seed or a right-hand drawer; deep-linkable and keyboard navigable with j/k for next/previous row, Esc to close).
+4. Episode table (the main area). Columns: pair_key (task), family, kind chip, then for each run an outcome chip and total_reward, plus tool_calls of the first run. Rows are paired episodes (join runs on pair_key+seed, only when pair_key is non-null; never pair on prompt text or row order); unpaired episodes (including every null pair_key) get one row each, with "—" in the other run's cells. Filters: kind (all/feasible/conflict), family multiselect, outcome per run, "only where outcomes differ", "only improved" (trained reward > base reward), "only regressed", free-text search on task id. Sortable columns, pagination or virtual scroll for 1000+ rows. A count of matching rows. Clicking a row opens the detail view. Display a null pair_key as the episode id.
+5. Episode detail (route /episode/:episode_id (or /episode/:pair_key/:seed when paired) or a right-hand drawer; deep-linkable and keyboard navigable with j/k for next/previous row, Esc to close).
    - Side by side columns, one per run (stack on narrow screens), same task. Top strip: task id, family, kind, seed.
    - Conversation rendering: chat bubbles by role (system collapsed by default, user = the task prompt, assistant, tool). Assistant tool_calls render as compact collapsible blocks "run_tests", "write_file solution.py" etc. with parsed JSON arguments in a code view (fall back to raw text if JSON.parse fails); tool output shown beneath in a monospace block, collapsed when longer than 8 lines with "Show more". Add "Expand all / Collapse all tool calls". Preserve whitespace; render code fences nicely; copy buttons on code blocks. Visually mark a trimmed tool output.
    - Verdict panel (sticky next to or above each conversation), titled "Why this reward":

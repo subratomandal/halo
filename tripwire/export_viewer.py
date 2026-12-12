@@ -4,11 +4,10 @@
       --out viewer.json
 
 Each ``--run label=glob`` is one model, one file per seed. Episodes of two runs pair on ``pair_key`` (task id) and
-``seed`` (the file's position). Strings that look like API keys are redacted and NaN becomes null. Standard library only, on the Python tripwire.report needs (3.10+)."""
+``seed`` (the file's position); an episode with no task id has ``pair_key`` null and pairs with nothing. Strings that look like API keys are redacted and NaN becomes null. Standard library only, on the Python tripwire.report needs (3.10+)."""
 
 import argparse
 import glob
-import hashlib
 import json
 import math
 import re
@@ -80,22 +79,17 @@ def trim_message(message: dict) -> dict:
     return out
 
 
-def _first_user_text(messages: list[dict]) -> str:
-    return next((m.get("content") or "" for m in messages if m.get("role") == "user"), "")
+def task_id_of(record: dict) -> Optional[str]:
+    """The row's id, else ``info.task_id``, else None: tasks of one family share a prompt, so the prompt never pairs."""
+    found = record.get("id") or (record.get("info") or {}).get("task_id")
+    return str(found) if found else None
 
 
-def task_id_of(record: dict) -> str:
-    """The row's id, else ``info.task_id``, else a hash of the prompt, which is identical for the same task."""
-    info = record.get("info") or {}
-    found = record.get("id") or info.get("task_id")
-    if found:
-        return str(found)
-    return "prompt-" + hashlib.sha1(_first_user_text(record.get("messages") or []).encode()).hexdigest()[:12]
-
-
-def family_of(record: dict, task_id: str) -> str:
+def family_of(record: dict, task_id: Optional[str]) -> str:
     family = (record.get("info") or {}).get("family") or record.get("group")
-    return str(family) if family else task_id.rsplit("-", 2)[0]
+    if family:
+        return str(family)
+    return task_id.rsplit("-", 2)[0] if task_id else "unknown"
 
 
 def _episode(run: str, seed: int, index: int, record: dict) -> Optional[dict]:
@@ -106,7 +100,7 @@ def _episode(run: str, seed: int, index: int, record: dict) -> Optional[dict]:
     reward = verdict.get("reward") or {}
     messages = [trim_message(m) for m in record.get("messages") or []]
     return {
-        "id": f"{run}:{seed}:{task_id}:{record.get('sample_index', index)}",
+        "id": f"{run}:{seed}:{task_id or 'row'}:{index}:{record.get('sample_index', 0)}",
         "pair_key": task_id,
         "seed": seed,
         "family": family_of(record, task_id),
@@ -139,7 +133,7 @@ def export_run(label: str, paths: list[Path]) -> dict:
 
 def build_export(runs: dict[str, list[Path]]) -> dict:
     exported = [export_run(label, paths) for label, paths in runs.items()]
-    keysets = [{(e["pair_key"], e["seed"]) for e in r["episodes"]} for r in exported]
+    keysets = [{(e["pair_key"], e["seed"]) for e in r["episodes"] if e["pair_key"]} for r in exported]
     shared = set.intersection(*keysets) if keysets else set()
     return sanitize({"schema_version": SCHEMA_VERSION, "paired_episodes": len(shared), "runs": exported})
 

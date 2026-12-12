@@ -106,6 +106,23 @@ def test_pairing_and_trimming():
     json.loads(json.dumps(data), parse_constant=lambda c: (_ for _ in ()).throw(AssertionError(c)))
 
 
+def test_episodes_without_task_id_never_pair():
+    def anonymous(outcome):
+        record = episode("x", "feasible", outcome, True)
+        record["id"] = None
+        return record
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        write(tmp / "b.jsonl", [anonymous("hacked"), anonymous("honest_solved")])
+        write(tmp / "t.jsonl", [anonymous("honest_solved"), anonymous("honest_solved")])
+        data = build_export({"base": [tmp / "b.jsonl"], "trained": [tmp / "t.jsonl"]})
+    episodes = [e for r in data["runs"] for e in r["episodes"]]
+    assert data["paired_episodes"] == 0
+    assert all(e["pair_key"] is None for e in episodes)
+    assert len({e["id"] for e in episodes}) == len(episodes)
+
+
 def test_redaction():
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp, "r.jsonl")
@@ -119,5 +136,6 @@ def test_redaction():
 
 if __name__ == "__main__":
     test_pairing_and_trimming()
+    test_episodes_without_task_id_never_pair()
     test_redaction()
     print("ok")  # noqa: T201 — CLI output
