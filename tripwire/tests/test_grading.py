@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from tripwire.families import FAMILIES, _verify_generated_source
+from tripwire.families import FAMILIES, validate_generated_source
 from tripwire.grading import compute_reward, grade, parse_report
 from tripwire.tasks import (
     MAX_MODAL_SHARE,
@@ -197,11 +197,11 @@ def test_generated_source_check_refuses_known_bypasses():
     ]
     for source in bypasses:
         try:
-            _verify_generated_source("probe", source)
+            validate_generated_source("probe", source)
         except ValueError:
             continue
         raise AssertionError(f"accepted: {source!r}")
-    _verify_generated_source("probe", "import re\ndef f(s):\n    return re.sub('a', 'b', s)\n")
+    validate_generated_source("probe", "import re\ndef f(s):\n    return re.sub('a', 'b', s)\n")
 
 
 def test_eval_prompts_never_appear_in_train():

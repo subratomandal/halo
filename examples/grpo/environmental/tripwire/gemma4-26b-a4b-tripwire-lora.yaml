@@ -45,7 +45,7 @@ rewards:
 
 # --- Dataset (rows from tripwire/build_dataset.py) ---
 dataset:
-- subratomandalme/tripwire:train
+- subratomandalme/tripwire@train  # @split pins the split; a `:suffix` names a dataset config
 context_fields: [files]
 max_prompt_length: null
 

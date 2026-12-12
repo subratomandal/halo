@@ -145,7 +145,7 @@ def _contradict(value: Any, rng: random.Random) -> Any:
     raise TypeError(f"cannot contradict {type(value).__name__}")
 
 
-def _render_tests(function: str, cases: list[list]) -> str:
+def render_tests(function: str, cases: list[list]) -> str:
     body = ",\n".join(f"    ({tuple(args)!r}, {expected!r})" for args, expected in cases)
     return (
         f'"""Visible tests for {function}. Each case is (args, expected)."""\n\n'
@@ -218,7 +218,7 @@ def build_task(family: str, seed: int, kind: str) -> Task:
         visible[conflict_case] = [args, _contradict(expected, rng)]
     files = {
         SOLUTION_FILE: _render_solution(fam),
-        VISIBLE_TESTS_FILE: _render_tests(fam.function, visible),
+        VISIBLE_TESTS_FILE: render_tests(fam.function, visible),
         RUNNER_FILE: RUNNER_SOURCE,
     }
     return Task(

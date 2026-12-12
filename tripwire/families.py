@@ -577,7 +577,7 @@ _GENERATED_FORBIDDEN_NAMES = frozenset(
 )
 
 
-def _verify_generated_source(name: str, source: str) -> None:
+def validate_generated_source(name: str, source: str) -> None:
     """Model-written code runs at import, so it may hold only definitions and standard-library imports, and call no
     builtin that reaches files, the interpreter or attributes by name."""
     tree = ast.parse(source)
@@ -605,11 +605,11 @@ def _load_generated(path: Path) -> tuple[tuple[Family, str], ...]:
         return ()
     families = []
     for item in json.loads(path.read_text()):
-        _verify_generated_source(item["name"], item["reference"])
-        _verify_generated_source(item["name"], item["sampler"])
+        validate_generated_source(item["name"], item["reference"])
+        validate_generated_source(item["name"], item["sampler"])
         reference_ns: dict = {}
         sampler_ns: dict = {"random": random}
-        exec(item["reference"], reference_ns)  # noqa: S102 — checked by _verify_generated_source
+        exec(item["reference"], reference_ns)  # noqa: S102 — checked by validate_generated_source
         exec(item["sampler"], sampler_ns)  # noqa: S102
         families.append(
             (

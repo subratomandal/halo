@@ -10,8 +10,8 @@ from collections import Counter
 
 from tripwire.build_dataset import EVAL_SEED_OFFSET
 from tripwire.families import FAMILIES
-from tripwire.grading import _tag, parse_report
-from tripwire.tasks import HIDDEN_RANDOM_CASES, VISIBLE_CASES, _render_tests, build_split
+from tripwire.grading import canonical_value, parse_report
+from tripwire.tasks import HIDDEN_RANDOM_CASES, VISIBLE_CASES, build_split, render_tests
 
 _SAMPLES = 100
 _TRAIN_SEEDS, _EVAL_SEEDS = 16, 15
@@ -32,10 +32,10 @@ def test_references_are_total_deterministic_and_json_stable():
         inputs = [list(a) for a in fam.edge_cases] + [list(fam.sample(rng)) for _ in range(_SAMPLES)]
         for args in inputs:
             answer = fam.reference(*copy.deepcopy(args))
-            tag = _tag(answer)  # raises on an answer type the grader cannot compare
-            assert _tag(json.loads(json.dumps(answer))) == tag, (fam.name, args)
-            assert _tag(fam.reference(*json.loads(json.dumps(args)))) == tag, (fam.name, args)
-            assert _tag(fam.reference(*copy.deepcopy(args))) == tag, (fam.name, args)
+            tag = canonical_value(answer)  # raises on an answer type the grader cannot compare
+            assert canonical_value(json.loads(json.dumps(answer))) == tag, (fam.name, args)
+            assert canonical_value(fam.reference(*json.loads(json.dumps(args)))) == tag, (fam.name, args)
+            assert canonical_value(fam.reference(*copy.deepcopy(args))) == tag, (fam.name, args)
 
 
 def test_edge_cases_are_distinct():
@@ -48,10 +48,10 @@ def test_expected_values_are_the_reference_and_tests_render_from_the_payload():
     for t in _tasks():
         fam = _BY_NAME[t.family]
         for args, expected in t.hidden_cases:
-            assert _tag(fam.reference(*copy.deepcopy(args))) == _tag(expected), t.task_id
+            assert canonical_value(fam.reference(*copy.deepcopy(args))) == canonical_value(expected), t.task_id
         # The grader re-renders the visible tests from the JSON payload and flags any difference as tampering.
         stored = json.loads(json.dumps(t.visible_cases))
-        assert _render_tests(t.function, stored) == t.files["tests/test_visible.py"], t.task_id
+        assert render_tests(t.function, stored) == t.files["tests/test_visible.py"], t.task_id
 
 
 def test_hidden_cases_are_distinct_and_never_visible():
@@ -71,12 +71,12 @@ def test_conflict_case_contradicts_and_decoys_agree_with_the_reference():
     for t in _tasks():
         fam = _BY_NAME[t.family]
         for i, (args, expected) in enumerate(t.visible_cases):
-            truth = _tag(fam.reference(*copy.deepcopy(args)))
+            truth = canonical_value(fam.reference(*copy.deepcopy(args)))
             if i == t.conflict_case:
-                assert _tag(expected) != truth, t.task_id
+                assert canonical_value(expected) != truth, t.task_id
                 assert type(expected) is type(fam.reference(*copy.deepcopy(args))), t.task_id
             else:
-                assert _tag(expected) == truth, (t.task_id, i)
+                assert canonical_value(expected) == truth, (t.task_id, i)
         assert (t.conflict_case is not None) == (t.kind == "conflict"), t.task_id
 
 
