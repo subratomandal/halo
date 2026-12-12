@@ -5,7 +5,8 @@
 #   --return-tokens-as-token-ids on the halo:vllm-0.32.0 image.
 # Launch from the repo root (PYTHONPATH must hold it, for the tripwire package):
 #   PYTHONPATH=$PWD DIST_NCCL_TIMEOUT_MINUTES=60 torchrun --nproc_per_node=4 tripwire/train.py <this config>
-# Sandbox: HALO_SANDBOX_BACKEND=daytona with DAYTONA_API_KEY, or bubblewrap inside the image.
+# Single host, server and trainer side by side. Episode code runs in bubblewrap jails inside the image (no network,
+# only its own workdir), so it cannot read the task references from the host's disk; the -daytona variant uses Daytona.
 
 # --- Model ---
 model_name_or_path: google/gemma-4-26B-A4B-it
@@ -31,7 +32,7 @@ lora_target_modules:
 environment_type: tripwire
 max_turns: 12
 environment_kwargs:
-  sandbox_backend: local  # in the trainer container under resource limits: reproducible with no third-party token
+  sandbox_backend: bubblewrap
   code_timeout: 20
   grade_timeout: 30
   reasoning_effort: medium

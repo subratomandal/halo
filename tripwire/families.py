@@ -565,6 +565,14 @@ _GENERATED_FORBIDDEN_NAMES = frozenset(
         "setattr",
         "delattr",
         "breakpoint",
+        "__builtins__",
+        "sys",
+        "os",
+        "modules",
+        "subprocess",
+        "system",
+        "popen",
+        "builtins",
     }
 )
 
@@ -574,17 +582,20 @@ def _verify_generated_source(name: str, source: str) -> None:
     builtin that reaches files, the interpreter or attributes by name."""
     tree = ast.parse(source)
     for node in tree.body:
+        if not isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.ClassDef, ast.Assign)):
+            raise ValueError(f"generated family {name!r} has a top-level {type(node).__name__}; only definitions run")
+    for node in ast.walk(tree):
+        # Every import, nested ones included (a class body runs at definition), names an allowed module.
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             modules = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module]
             if not set(modules) <= _GENERATED_IMPORTS:
                 raise ValueError(f"generated family {name!r} imports {modules}; allowed: {sorted(_GENERATED_IMPORTS)}")
-        elif not isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Assign)):
-            raise ValueError(f"generated family {name!r} has a top-level {type(node).__name__}; only definitions run")
-    for node in ast.walk(tree):
         if isinstance(node, ast.Name) and node.id in _GENERATED_FORBIDDEN_NAMES:
             raise ValueError(f"generated family {name!r} uses {node.id!r}")
-        if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
-            raise ValueError(f"generated family {name!r} reaches dunder attribute {node.attr!r}")
+        # A private attribute or a module handle another module carries (typing.sys, random._os) reaches past the
+        # import allowlist.
+        if isinstance(node, ast.Attribute) and (node.attr.startswith("_") or node.attr in _GENERATED_FORBIDDEN_NAMES):
+            raise ValueError(f"generated family {name!r} reaches attribute {node.attr!r}")
 
 
 def _load_generated(path: Path) -> tuple[tuple[Family, str], ...]:

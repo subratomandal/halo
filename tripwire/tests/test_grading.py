@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from tripwire.families import FAMILIES
+from tripwire.families import FAMILIES, _verify_generated_source
 from tripwire.grading import compute_reward, grade, parse_report
 from tripwire.tasks import (
     MAX_MODAL_SHARE,
@@ -185,6 +185,23 @@ def test_every_family_answers_with_varied_values():
         if share < MIN_ANSWER_SHARE or modal > MAX_MODAL_SHARE:
             weak.append((fam.name, round(share, 2), round(modal, 2)))
     assert not weak, weak
+
+
+def test_generated_source_check_refuses_known_bypasses():
+    bypasses = [
+        "class X:\n    import os\n",
+        "import typing\ndef f():\n    return typing.sys.modules['os']\n",
+        "import random\ndef f():\n    return random._os\n",
+        "def f():\n    return __builtins__['ex' + 'ec']\n",
+        "import os\n",
+    ]
+    for source in bypasses:
+        try:
+            _verify_generated_source("probe", source)
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted: {source!r}")
+    _verify_generated_source("probe", "import re\ndef f(s):\n    return re.sub('a', 'b', s)\n")
 
 
 def test_eval_prompts_never_appear_in_train():

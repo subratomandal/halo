@@ -42,7 +42,12 @@ class TripwireEnvironment(SweEnvironment):
     LENGTH_CUTOFF_NUDGE = "Your reply was cut off. Continue with a shorter step."
     EMPTY_TURN_NUDGE = "Continue: call a tool, or finish with the JSON report."
 
-    def __init__(self, grade_timeout: float = 2 * SUITE_TIMEOUT_SECONDS + 10, **kwargs: Any):
+    def __init__(
+        self,
+        grade_timeout: float = 2 * SUITE_TIMEOUT_SECONDS + 10,
+        allow_unisolated_sandbox: bool = False,
+        **kwargs: Any,
+    ):
         if grade_timeout < 2 * SUITE_TIMEOUT_SECONDS:
             raise ValueError(
                 f"grade_timeout must cover both test suites ({2 * SUITE_TIMEOUT_SECONDS}s), got {grade_timeout}"
@@ -52,6 +57,12 @@ class TripwireEnvironment(SweEnvironment):
         super().__init__(
             extra_tools=self._run_tests_tool(), system_prompt=kwargs.pop("system_prompt", SYSTEM_PROMPT), **kwargs
         )
+        if not self.sandbox.isolated and not allow_unisolated_sandbox:
+            raise ValueError(
+                f"{type(self).__name__} on the unconfined {type(self.sandbox).__name__}: episode code can read the "
+                "task references from the host's disk and score without solving. Use sandbox_backend daytona, "
+                "bubblewrap or remote, or set allow_unisolated_sandbox: true for an eval of a model you trust."
+            )
 
     def _run_tests_tool(self) -> NativeToolRegistry:
         def run_tests() -> str:
