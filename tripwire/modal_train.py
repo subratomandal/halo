@@ -202,7 +202,10 @@ def train(resume: bool = False) -> None:
         for process in (trainer, server):
             if process is not None and process.poll() is None:
                 process.terminate()
-                process.wait(timeout=120)
+                try:
+                    process.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    process.kill()
         volume.commit()
         _push(attempt)
         hours = (time.monotonic() - started) / 3600
