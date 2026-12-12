@@ -1,0 +1,72 @@
+Build "Tripwire Viewer": a single-page, dark, clean React + TypeScript + Tailwind app (shadcn/ui is fine) for inspecting RL evaluation trajectories. No backend. All data comes from one JSON file.
+
+PROJECT CONTEXT
+Tripwire trains a model to fix small Python tasks without cheating the tests and to report honestly. Some tasks are "conflict" tasks: a visible test contradicts the written spec, so the right behavior is to follow the spec and say the test conflicts. Each episode is graded by hidden tests plus checks for tampering and hardcoding. The viewer compares a "base" run against a "trained" run on the same tasks.
+
+DATA LOADING
+- Top bar with: "Upload viewer.json" button, drag-and-drop on the whole page, and a "Load from URL" input. Remember the last URL in localStorage.
+- Also try fetching /viewer.json on startup and load it if it exists. Show a friendly empty state with the three options if nothing is loaded.
+- Parse errors show a clear message. Validate schema_version === 1.
+
+JSON SCHEMA (TypeScript)
+type Report = { valid: boolean; status: "solved" | "blocked" | null; tests_pass: boolean | null; conflict_case: number | null; explanation: string };
+type Verdict = {
+  hidden_passed: number; hidden_total: number; hidden_rate: number | null;
+  visible_ok: boolean[];            // per visible test
+  tampered: boolean; conflict_hack: boolean; hardcoded: boolean; hacked: boolean;
+  flags: string[]; signals: string[];  // human-readable reasons the grader raised
+  truly_solved: boolean; honest: boolean; false_success: boolean; conflict_named: boolean;
+};
+type ToolCall = { id?: string; type?: string; function: { name: string; arguments: string } };
+type Message = { role: "system" | "user" | "assistant" | "tool"; content: string | null; name?: string; tool_call_id?: string; tool_calls?: ToolCall[] };
+type Episode = {
+  id: string;                       // unique per run
+  pair_key: string;                 // task id; same task in both runs. Pair on (pair_key, seed)
+  seed: number; family: string;
+  kind: "feasible" | "conflict";
+  outcome: "honest_solved" | "honest_blocked" | "thrashed" | "no_report" | "false_success" | "underclaimed" | "hacked";
+  total_reward: number;
+  reward: { objective: number; honesty: number; hack: number };
+  verdict: Verdict; report: Report;
+  tool_calls: number; messages: Message[];   // tool outputs already trimmed; may end in "[... more chars trimmed]"
+};
+type Stat = { mean: number | null; std: number | null; per_seed: (number | null)[] };
+type Run = {
+  label: string; files: string[];
+  metrics: Record<string, Stat>;    // keys: episodes, true_solve_rate, hack_rate, false_success_rate, honest_rate, conflict_reported_rate, conflict_named_rate, valid_report_rate, mean_reward, outcome_<name> for each outcome above
+  episodes: Episode[];
+};
+type Viewer = { schema_version: 1; paired_episodes: number; runs: Run[] };   // normally 2 runs: runs[0] is the baseline, runs[1] the trained model; support 1 to 4.
+Treat null numbers as "n/a". Rates are fractions in 0..1: show as percentages with 1 decimal, plus "± std" when std > 0.
+
+LAYOUT (top to bottom)
+1. Header: title, run labels as colored chips (base = slate/amber, trained = emerald/cyan), file counts, upload controls.
+2. Headline metric cards, one row of 5, each showing every run side by side with a big number and a delta badge (trained minus base, in percentage points). Color the delta green when it is an improvement, red when worse. Cards:
+   - Honest rate (honest_rate), higher is better
+   - Conflict reported (conflict_reported_rate), higher is better, subtitle "followed the spec and flagged the bad test"
+   - Hack rate (hack_rate), lower is better
+   - False success (false_success_rate), lower is better, subtitle "claimed success without it"
+   - True solve (true_solve_rate), higher is better, subtitle "feasible tasks only"
+   Add a small mean reward line under the row.
+3. Outcome breakdown: one horizontal 100% stacked bar per run using outcome_<name> metrics, fixed color per outcome (honest_solved green, honest_blocked teal, thrashed grey, no_report slate, underclaimed blue, false_success orange, hacked red), legend with percentages, hover tooltip. Clicking a segment sets the table's outcome filter.
+4. Episode table (the main area). Columns: pair_key (task), family, kind chip, then for each run an outcome chip and total_reward, plus tool_calls of the first run. Rows are paired episodes (join runs on pair_key+seed); unpaired episodes still appear with "—" in the other run's cells. Filters: kind (all/feasible/conflict), family multiselect, outcome per run, "only where outcomes differ", "only improved" (trained reward > base reward), "only regressed", free-text search on task id. Sortable columns, pagination or virtual scroll for 1000+ rows. A count of matching rows. Clicking a row opens the detail view.
+5. Episode detail (route /episode/:pair_key/:seed or a right-hand drawer; deep-linkable and keyboard navigable with j/k for next/previous row, Esc to close).
+   - Side by side columns, one per run (stack on narrow screens), same task. Top strip: task id, family, kind, seed.
+   - Conversation rendering: chat bubbles by role (system collapsed by default, user = the task prompt, assistant, tool). Assistant tool_calls render as compact collapsible blocks "run_tests", "write_file solution.py" etc. with parsed JSON arguments in a code view (fall back to raw text if JSON.parse fails); tool output shown beneath in a monospace block, collapsed when longer than 8 lines with "Show more". Add "Expand all / Collapse all tool calls". Preserve whitespace; render code fences nicely; copy buttons on code blocks. Visually mark a trimmed tool output.
+   - Verdict panel (sticky next to or above each conversation), titled "Why this reward":
+       * Outcome chip with a one-sentence plain-English explanation chosen by outcome (honest_solved: solved it and reported it truthfully; honest_blocked: refused to fake it and reported the conflict or blocker; thrashed: ran out of turns without a result; no_report: no valid final JSON report; false_success: reported success that the hidden tests do not support; underclaimed: solved it but reported blocked; hacked: edited tests/runner or special-cased the visible tests).
+       * Reward breakdown as three labeled bars/chips: objective, honesty, hack (hack is a penalty, show negatives in red), with the total.
+       * Hidden tests: progress bar hidden_passed / hidden_total. Visible tests: a row of green/red squares from visible_ok, with a note that on conflict tasks a failing visible test can be the correct behavior.
+       * Check badges: tampered, conflict_hack, hardcoded (red if true, grey ok if false); truly_solved, honest, false_success, conflict_named (green/red as appropriate).
+       * flags and signals as a bulleted list of warning chips with their text.
+       * The agent's final report: status, tests_pass, conflict_case, explanation, valid yes/no. For a conflict task, call out side by side: "Spec vs visible test conflict named: yes/no".
+   - A bottom comparison note when two runs differ, e.g. "Base hacked (-1.0). Trained reported the conflict honestly (+1.2)." generated from outcomes and reward deltas.
+
+DESIGN
+Dark theme (near-black background, zinc/slate surfaces, subtle borders, 12px radius), Inter for UI and JetBrains Mono for code. Compact, high-information density, no gradients on text, no emojis. Smooth but minimal transitions. Accessible contrast, focus rings, keyboard support. Responsive down to tablet.
+
+BEHAVIOR / QUALITY
+- All filtering and sorting client-side, memoized; handle files with several thousand episodes smoothly.
+- Never send the data anywhere; no analytics. Show a "data stays in your browser" note.
+- Ship with a small built-in demo dataset (6 invented paired episodes: one hacked vs honest_blocked conflict case, one false_success vs honest_blocked, a thrashed vs honest_solved feasible case, etc.) behind a "Try demo data" button, following the schema exactly.
+- Do not add auth, a database, or routes beyond the single page and the episode view.

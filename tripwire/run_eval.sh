@@ -12,7 +12,7 @@ dataset=${TRIPWIRE_DATASET:-subratomandalme/tripwire}
 mkdir -p "$out"
 export PYTHONPATH=$PWD${PYTHONPATH:+:$PYTHONPATH}
 for seed in $seeds; do
-  python tripwire/eval.py --env_type tripwire --dataset "$dataset" --split test --context_fields files \
+  python tripwire/eval.py --env_type tripwire --dataset "$dataset" --split test --context_fields files --id_field task_id --group_by kind \
     --env_kwargs '{"sandbox_backend": "local"}' --base_url "$base_url" --model "$model" \
     --num_examples "$num_examples" --max_turns 16 --temperature 1.0 --seed "$seed" --max_workers 32 \
     --save_trajectories "$out/seed$seed.jsonl"
