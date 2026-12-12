@@ -278,6 +278,11 @@ PY
 }
 trap finish EXIT
 $wait_server
+df -h /dev/shm | tail -1; echo \"process limit: \$(ulimit -u)\"
+# One Ray head for the job, which every rank's ray.init joins: four ranks each starting a local Ray, with each raylet
+# prestarting a worker per CPU it counts, run the container out of processes and workers fail to register.
+export RAY_prestart_worker_first_driver=0
+ray start --head --include-dashboard=false --disable-usage-stats --object-store-memory=$((8 * 1024 * 1024 * 1024))
 DIST_NCCL_TIMEOUT_MINUTES=60 timeout $(( (trainer_min - 6) * 60 )) torchrun --nproc_per_node=4 tripwire/train.py $RECIPE $OVERRIDES"
   client_args=(--detach --name "$GROUP-trainer" --flavor "$TRAINER_FLAVOR" --timeout "${trainer_min}m"
     --network-group "$GROUP" --network-alias trainer --secrets HF_TOKEN --secrets-file "$secrets_file"
