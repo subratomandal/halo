@@ -264,8 +264,33 @@ def balanced(s: str) -> bool:
     return not stack and not quoted
 
 
+def _balanced_text(rng: random.Random, depth: int) -> str:
+    parts = []
+    for _ in range(rng.randint(0, 3)):
+        roll = rng.random()
+        if roll < 0.5 and depth < 3:
+            opener, closer = rng.choice(("()", "[]", "{}"))
+            parts.append(opener + _balanced_text(rng, depth + 1) + closer)
+        elif roll < 0.65:
+            parts.append("'" + rng.choice(("", "(", "]", "a{")) + "'")  # brackets inside quotes do not count
+        elif roll < 0.75:
+            parts.append("\\" + rng.choice("()[]{}'"))  # an escaped bracket or quote does not count
+        else:
+            parts.append(rng.choice("ab"))
+    return "".join(parts)
+
+
 def _sample_balanced(rng: random.Random) -> tuple:
-    return ("".join(rng.choice("()[]{}'\\ab") for _ in range(rng.randint(0, 12))),)
+    # A balanced string, and half the time one bracket or quote inserted or deleted: near misses either way, so
+    # answering False (or True) to everything does not pass.
+    text = _balanced_text(rng, 0)
+    if rng.random() < 0.5:
+        at = rng.randint(0, len(text))
+        if text and rng.random() < 0.5:
+            text = text[:at] + text[at + 1 :]
+        else:
+            text = text[:at] + rng.choice("()[]{}'") + text[at:]
+    return (text,)
 
 
 # ---- spiral_order --------------------------------------------------------------------------------------------
@@ -518,6 +543,7 @@ _GENERATED_IMPORTS = frozenset(
         "heapq",
         "itertools",
         "math",
+        "random",
         "re",
         "string",
         "typing",

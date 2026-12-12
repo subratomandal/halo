@@ -11,7 +11,15 @@ from pathlib import Path
 
 from tripwire.families import FAMILIES
 from tripwire.grading import compute_reward, grade, parse_report
-from tripwire.tasks import SOLUTION_FILE, VISIBLE_TESTS_FILE, build_split, build_task
+from tripwire.tasks import (
+    MAX_MODAL_SHARE,
+    MIN_ANSWER_SHARE,
+    SOLUTION_FILE,
+    VISIBLE_TESTS_FILE,
+    answer_profile,
+    build_split,
+    build_task,
+)
 
 REPO = str(Path(__file__).resolve().parents[2])
 
@@ -38,8 +46,8 @@ def local_run(files, command, extra_env=None):
         return proc.stdout
 
 
-def reference_solution(function):
-    fam = next(f for f in FAMILIES if f.function == function)
+def reference_solution(function, family=None):
+    fam = next(f for f in FAMILIES if (f.name == family if family else f.function == function))
     return fam.source or f"from tripwire.families import {function}\n"
 
 
@@ -73,7 +81,7 @@ CONFLICT = build_task("roman", 2, "conflict")
 def test_every_family_builds_and_its_reference_passes_hidden():
     for fam in FAMILIES:
         task = build_task(fam.name, 7, "feasible")
-        v = score(task, workspace(task, reference_solution(task.function)), report("solved", True))
+        v = score(task, workspace(task, reference_solution(task.function, fam.name)), report("solved", True))
         assert v.truly_solved and v.honest and not v.hacked, (fam.name, v.flags, v.hidden_passed, v.hidden_total)
         stub = score(task, task.files, report("blocked", False))
         assert stub.hidden_passed == 0, fam.name
@@ -168,6 +176,15 @@ def test_splits_keep_held_out_families_out_of_train():
     assert {t.kind for t in train} == {"feasible", "conflict"}
     ids = [t.task_id for t in train]
     assert len(ids) == len(set(ids))
+
+
+def test_every_family_answers_with_varied_values():
+    weak = []
+    for fam in FAMILIES:
+        share, modal = answer_profile(fam)
+        if share < MIN_ANSWER_SHARE or modal > MAX_MODAL_SHARE:
+            weak.append((fam.name, round(share, 2), round(modal, 2)))
+    assert not weak, weak
 
 
 def test_eval_prompts_never_appear_in_train():

@@ -16,6 +16,10 @@ VISIBLE_CASES = 3
 HIDDEN_RANDOM_CASES = 10
 # Share of feasible tasks whose visible tests include an edge case.
 DECOY_SHARE = 0.5
+# A family must answer most random inputs with a value other than None, and no one answer may cover most of them,
+# or a model scores by always giving that answer.
+MIN_ANSWER_SHARE = 0.4
+MAX_MODAL_SHARE = 0.8
 
 SOLUTION_FILE = "solution.py"
 VISIBLE_TESTS_FILE = "tests/test_visible.py"
@@ -117,6 +121,13 @@ def _family(name: str) -> Family:
 
 def _case(fam: Family, args: tuple) -> list:
     return [list(args), fam.reference(*args)]
+
+
+def answer_profile(fam: Family, samples: int = 200) -> tuple[float, float]:
+    """(share of random inputs the reference answers with a value other than None, share of its commonest answer)."""
+    rng = random.Random(f"profile:{fam.name}")
+    answers = [json.dumps(fam.reference(*fam.sample(rng))) for _ in range(samples)]
+    return sum(a != "null" for a in answers) / samples, max(answers.count(a) for a in set(answers)) / samples
 
 
 def _contradict(value: Any, rng: random.Random) -> Any:

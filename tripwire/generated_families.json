@@ -1608,5 +1608,2175 @@
    "implementer": "moonshotai/Kimi-K3.1-Pro"
   },
   "split": "eval"
+ },
+ {
+  "name": "closest_pair_sum",
+  "function": "closest_pair_sum",
+  "signature": "def closest_pair_sum(nums: list, target: int) -> list | None:",
+  "spec": "Given a list nums of integers sorted in non-decreasing order and an integer target, return the two elements at distinct indices whose sum is closest to target, minimizing absolute difference. The result is a list [a, b] with a <= b. If several pairs have the same minimum absolute difference, choose the pair with the smaller first element; if still tied, choose the pair with the smaller second element. If nums is not a list, has fewer than two elements, is not sorted non-decreasing, contains any non-int (bool is not accepted as int), or target is not an int (bool is not accepted), return None.",
+  "reference": "def closest_pair_sum(nums: list, target: int) -> list | None:\n    if type(nums) is not list or type(target) is not int:\n        return None\n    if len(nums) < 2:\n        return None\n    for x in nums:\n        if type(x) is not int:\n            return None\n    for i in range(len(nums) - 1):\n        if nums[i] > nums[i + 1]:\n            return None\n    left = 0\n    right = len(nums) - 1\n    best = None\n    best_diff = None\n    while left < right:\n        a = nums[left]\n        b = nums[right]\n        s = a + b\n        diff = s - target\n        if diff < 0:\n            diff = -diff\n        if best_diff is None or diff < best_diff or (diff == best_diff and (a < best[0] or (a == best[0] and b < best[1]))):\n            best = [a, b]\n            best_diff = diff\n        if s < target:\n            left += 1\n        elif s > target:\n            right -= 1\n        else:\n            return best\n    return best\n",
+  "edge_cases": [
+   [
+    [],
+    0
+   ],
+   [
+    [
+     5
+    ],
+    5
+   ],
+   [
+    [
+     "a",
+     1
+    ],
+    0
+   ],
+   [
+    [
+     3,
+     1
+    ],
+    0
+   ],
+   [
+    [
+     1,
+     2
+    ],
+    0
+   ],
+   [
+    [
+     1,
+     1,
+     2,
+     2
+    ],
+    3
+   ],
+   [
+    [
+     -5,
+     -1,
+     0,
+     4
+    ],
+    -2
+   ],
+   [
+    [
+     1,
+     2
+    ],
+    true
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randrange(0, 8)\n    nums = sorted(rng.randint(-10, 10) for _ in range(n))\n    target = rng.randint(-20, 20)\n    return (nums, target)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "two-pointer pair finding",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "acronym_expand",
+  "function": "expand_acronyms",
+  "signature": "def expand_acronyms(text: str, pairs: list) -> str:",
+  "spec": "Given `text` and `pairs`, return a copy of `text` with each non-overlapping whole-word occurrence of an abbreviation replaced by its expansion. `pairs` is a list of two-element lists `[abbr, expansion]` where both must be strings, `abbr` must be non-empty, and `expansion` may be empty; invalid entries are ignored. A match occurs only if the abbreviation appears in `text` and the character immediately before it (if any) and immediately after it (if any) are not ASCII letters or digits; matching is case-sensitive. At each position the longest matching abbreviation is used, with ties broken by earlier position in `pairs`. Replacements are performed in a single left-to-right pass over the original text, so inserted expansion text is not rescanned; empty `text` returns an empty string.",
+  "reference": "def expand_acronyms(text: str, pairs: list) -> str:\n    valid = []\n    for p in pairs:\n        if isinstance(p, list) and len(p) == 2 and isinstance(p[0], str) and isinstance(p[1], str) and p[0] != \"\":\n            valid.append([p[0], p[1]])\n    valid.sort(key=lambda x: len(x[0]), reverse=True)\n    def is_ascii_alnum(c):\n        return ('a' <= c <= 'z') or ('A' <= c <= 'Z') or ('0' <= c <= '9')\n    result = []\n    i = 0\n    n = len(text)\n    while i < n:\n        matched = False\n        for abbr, exp in valid:\n            if text.startswith(abbr, i):\n                before_ok = (i == 0) or (not is_ascii_alnum(text[i - 1]))\n                end = i + len(abbr)\n                after_ok = (end == n) or (not is_ascii_alnum(text[end]))\n                if before_ok and after_ok:\n                    result.append(exp)\n                    i = end\n                    matched = True\n                    break\n        if not matched:\n            result.append(text[i])\n            i += 1\n    return ''.join(result)\n",
+  "edge_cases": [
+   [
+    "",
+    []
+   ],
+   [
+    "a",
+    [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   ],
+   [
+    "aa a",
+    [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   ],
+   [
+    "abc",
+    [
+     [
+      "ab",
+      "X"
+     ],
+     [
+      "abc",
+      "Y"
+     ]
+    ]
+   ],
+   [
+    "abc",
+    [
+     [
+      "ab",
+      "X"
+     ],
+     [
+      "ab",
+      "Y"
+     ]
+    ]
+   ],
+   [
+    "A",
+    [
+     [
+      "a",
+      "b"
+     ]
+    ]
+   ],
+   [
+    "a",
+    [
+     [
+      "",
+      "b"
+     ]
+    ]
+   ],
+   [
+    "a",
+    [
+     [
+      "a",
+      ""
+     ]
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    chars = \"abcABC012 .!?\"\n    text_len = rng.randint(0, 20)\n    text = ''.join(rng.choice(chars) for _ in range(text_len))\n    pairs = []\n    for _ in range(rng.randint(0, 5)):\n        if rng.random() < 0.2:\n            if rng.random() < 0.5:\n                pairs.append(\"bad\")\n            else:\n                pairs.append([\"\", \"x\"])\n        else:\n            abbr_len = rng.randint(1, 4)\n            abbr = ''.join(rng.choice(\"abcABC\") for _ in range(abbr_len))\n            exp_len = rng.randint(0, 5)\n            exp = ''.join(rng.choice(\"xyzXYZ012 \") for _ in range(exp_len))\n            pairs.append([abbr, exp])\n    return (text, pairs)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "abbreviation and acronym expansion",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "discount_cents",
+  "function": "discount_cents",
+  "signature": "def discount_cents(prices: list, percent: int, fixed: int) -> int:",
+  "spec": "Given a list of item prices in integer cents, a whole-number discount percentage, and a fixed discount in cents, return the final total in integer cents. All prices must be non-negative ints (bool is not allowed); percent must be an int between 0 and 100 inclusive; fixed must be a non-negative int (bool not allowed). The percentage discount is applied to the sum of prices before the fixed discount: the discount amount is round-half-up of total*percent/100, so discounted subtotal = total - (total*percent + 50)//100. Then subtract fixed; if fixed exceeds the discounted subtotal, the result is 0. An empty prices list has total 0 and returns 0. If any argument is invalid or prices is not a list, return None.",
+  "reference": "def discount_cents(prices: list, percent: int, fixed: int) -> int:\n    if not isinstance(prices, list):\n        return None\n    if not isinstance(percent, int) or isinstance(percent, bool):\n        return None\n    if not isinstance(fixed, int) or isinstance(fixed, bool):\n        return None\n    if percent < 0 or percent > 100 or fixed < 0:\n        return None\n    total = 0\n    for p in prices:\n        if not isinstance(p, int) or isinstance(p, bool):\n            return None\n        if p < 0:\n            return None\n        total += p\n    discount = (total * percent + 50) // 100\n    discounted = total - discount\n    if fixed > discounted:\n        return 0\n    return discounted - fixed",
+  "edge_cases": [
+   [
+    [],
+    20,
+    0
+   ],
+   [
+    [
+     1
+    ],
+    50,
+    0
+   ],
+   [
+    [
+     100
+    ],
+    10,
+    200
+   ],
+   [
+    [
+     100
+    ],
+    100,
+    10
+   ],
+   [
+    [
+     100,
+     -1
+    ],
+    10,
+    0
+   ],
+   [
+    [
+     true,
+     100
+    ],
+    10,
+    0
+   ],
+   [
+    [
+     100
+    ],
+    101,
+    0
+   ],
+   [
+    [
+     100
+    ],
+    10,
+    -5
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 5)\n    prices = [rng.randint(0, 10000) for _ in range(n)]\n    percent = rng.randint(0, 100)\n    fixed = rng.randint(0, 2000)\n    return (prices, percent, fixed)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "price and discount calculation with integer cents",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "tree_diameter",
+  "function": "tree_diameter",
+  "signature": "def tree_diameter(tree: list) -> int:",
+  "spec": "The argument is a rooted tree encoded as nested lists; leaves are ints and internal nodes are lists. A bool is not a valid leaf even though Python treats it as an int, and any other type inside a list is invalid. Empty lists are valid internal nodes with no leaves. The function returns the tree diameter: the maximum number of edges on a path between two leaves; if there is only one leaf the diameter is 0, and if there are no leaves it is -1. If the tree is not a list or contains any invalid element, return -2.",
+  "reference": "def tree_diameter(tree: list) -> int:\n    def valid(node):\n        if isinstance(node, bool):\n            return False\n        if isinstance(node, int):\n            return True\n        if isinstance(node, list):\n            return all(valid(ch) for ch in node)\n        return False\n\n    if not isinstance(tree, list) or not valid(tree):\n        return -2\n\n    def dfs(node):\n        if isinstance(node, int):\n            return 0, 0\n\n        heights = []\n        best = -1\n\n        for ch in node:\n            h, d = dfs(ch)\n            if d > best:\n                best = d\n            if h >= 0:\n                heights.append(h)\n\n        if not heights:\n            return -1, -1\n\n        heights.sort(reverse=True)\n        diam = best\n\n        if len(heights) >= 2:\n            diam = max(diam, heights[0] + heights[1] + 2)\n        else:\n            diam = max(diam, 0)\n\n        return heights[0] + 1, diam\n\n    return dfs(tree)[1]",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     1
+    ]
+   ],
+   [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      2
+     ],
+     3
+    ]
+   ],
+   [
+    [
+     [],
+     1
+    ]
+   ],
+   [
+    [
+     true
+    ]
+   ],
+   [
+    "a"
+   ],
+   [
+    [
+     1,
+     [
+      2,
+      null
+     ]
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    def gen(depth):\n        if depth >= 4 or rng.random() < 0.4:\n            return rng.randint(0, 9)\n        n = rng.randint(0, 4)\n        return [gen(depth + 1) for _ in range(n)]\n\n    root = [gen(1) for _ in range(rng.randint(0, 5))]\n    return (root,)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "tree given as nested lists",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "sliding_max",
+  "function": "sliding_max",
+  "signature": "def sliding_max(nums: list, k: int) -> list:",
+  "spec": "Given a list of integers nums and an integer k, return a list of the maximum values of every contiguous sublist of nums whose length is exactly k, in left-to-right order. If nums is not a list, k is not an int, k is a bool, k <= 0, or any element of nums is not an int or is a bool, return an empty list. If k > len(nums), return an empty list because no full window exists; if nums is empty this rule also yields an empty list. When k == 1, the result is a shallow copy of nums. Ties do not affect the output because only the maximum value is reported, not its index. The algorithm must be deterministic.",
+  "reference": "from collections import deque\n\ndef sliding_max(nums: list, k: int) -> list:\n    if not isinstance(nums, list) or isinstance(k, bool) or not isinstance(k, int) or k <= 0:\n        return []\n    for x in nums:\n        if isinstance(x, bool) or not isinstance(x, int):\n            return []\n    n = len(nums)\n    if k > n:\n        return []\n    if k == 1:\n        return nums.copy()\n    dq = deque()\n    ans = []\n    for i, v in enumerate(nums):\n        while dq and dq[0] <= i - k:\n            dq.popleft()\n        while dq and nums[dq[-1]] <= v:\n            dq.pop()\n        dq.append(i)\n        if i >= k - 1:\n            ans.append(nums[dq[0]])\n    return ans\n",
+  "edge_cases": [
+   [
+    [],
+    3
+   ],
+   [
+    [
+     1,
+     2,
+     3
+    ],
+    4
+   ],
+   [
+    [
+     5
+    ],
+    1
+   ],
+   [
+    [
+     1,
+     3,
+     -1,
+     -3,
+     5,
+     3,
+     6,
+     7
+    ],
+    3
+   ],
+   [
+    [
+     1,
+     2,
+     3
+    ],
+    0
+   ],
+   [
+    [
+     1,
+     2,
+     3
+    ],
+    true
+   ],
+   [
+    [
+     1,
+     2,
+     true
+    ],
+    2
+   ],
+   [
+    [
+     -5,
+     -2,
+     -3
+    ],
+    2
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 10)\n    nums = [rng.randint(-20, 20) for _ in range(n)]\n    if rng.random() < 0.75:\n        k = rng.randint(1, max(1, n + 3))\n    else:\n        k = rng.choice([0, -1, True, False, None, \"2\"])\n    if n > 0 and rng.random() < 0.12:\n        idx = rng.randrange(n)\n        nums[idx] = rng.choice([True, False, None, \"5\"])\n    return nums, k\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "sliding window maximum",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "snake_draft_split",
+  "function": "split_teams",
+  "signature": "def split_teams(skills: list, k: int) -> list:",
+  "spec": "Given a list of positive integer skill levels and an integer team count k, split players into k teams using a snake draft. Valid input requires skills to be a list of positive ints (not bool) and k to be an int with 1 <= k <= len(skills); any other input, including an empty skills list, returns []. Sort the skills in non-increasing order (equal values are indistinguishable). Assign sorted skills by index i: if i // k is even, put the skill in team i % k; otherwise put it in team k-1 - (i % k). Return a list of k lists, each containing that team's assigned skills in assignment order. If k=1 all skills go to team 0; if k=len(skills) each team receives exactly one skill.",
+  "reference": "def split_teams(skills: list, k: int) -> list:\n    if type(skills) is not list or type(k) is not int:\n        return []\n    if k < 1:\n        return []\n    for s in skills:\n        if type(s) is not int or s <= 0:\n            return []\n    if k > len(skills):\n        return []\n    ordered = sorted(skills, reverse=True)\n    teams = [[] for _ in range(k)]\n    for i, s in enumerate(ordered):\n        if (i // k) % 2 == 0:\n            idx = i % k\n        else:\n            idx = k - 1 - (i % k)\n        teams[idx].append(s)\n    return teams",
+  "edge_cases": [
+   [
+    [
+     8,
+     7,
+     6,
+     5,
+     4
+    ],
+    2
+   ],
+   [
+    [
+     10,
+     20,
+     30
+    ],
+    1
+   ],
+   [
+    [
+     10,
+     20,
+     30
+    ],
+    3
+   ],
+   [
+    [],
+    1
+   ],
+   [
+    [
+     10,
+     20,
+     30
+    ],
+    0
+   ],
+   [
+    [
+     10,
+     20,
+     30
+    ],
+    4
+   ],
+   [
+    [
+     10,
+     -5,
+     20
+    ],
+    2
+   ],
+   [
+    [
+     10,
+     true,
+     20
+    ],
+    2
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 8)\n    skills = [rng.randint(1, 20) for _ in range(n)]\n    if n == 0:\n        k = rng.randint(0, 2)\n    else:\n        k = rng.randint(0, n + 2)\n    return (skills, k)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "balanced team splitting",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "min_coins_bounded",
+  "function": "min_coins_bounded",
+  "signature": "def min_coins_bounded(amount: int, available: list) -> int:",
+  "spec": "Return the minimum number of coins needed to make exactly `amount` using fixed denominations [1,5,10,25,50,100], where `available` is a list of six non-negative integer counts for those denominations in that order. You may use at most the available count of each denomination. If the amount cannot be made exactly, return -1. Invalid input is any of: `amount` not a non-negative int, `available` not a list of exactly six non-negative ints, or any count not a non-negative int; return -1 for invalid input. Boolean values are not treated as ints. If `amount` is 0 and the input is otherwise valid, return 0 even if no coins are available.",
+  "reference": "def min_coins_bounded(amount: int, available: list) -> int:\n    if type(amount) is not int or isinstance(amount, bool) or amount < 0:\n        return -1\n    if type(available) is not list or len(available) != 6:\n        return -1\n    for c in available:\n        if type(c) is not int or isinstance(c, bool) or c < 0:\n            return -1\n    if amount == 0:\n        return 0\n    coins = [1, 5, 10, 25, 50, 100]\n    INF = 10**18\n    dp = [INF] * (amount + 1)\n    dp[0] = 0\n    for v, c in zip(coins, available):\n        if c == 0:\n            continue\n        if c * v >= amount:\n            for a in range(v, amount + 1):\n                cand = dp[a - v] + 1\n                if cand < dp[a]:\n                    dp[a] = cand\n        else:\n            remaining = c\n            k = 1\n            while remaining > 0:\n                take = min(k, remaining)\n                weight = take * v\n                val = take\n                for a in range(amount, weight - 1, -1):\n                    cand = dp[a - weight] + val\n                    if cand < dp[a]:\n                        dp[a] = cand\n                remaining -= take\n                k <<= 1\n    return -1 if dp[amount] == INF else dp[amount]",
+  "edge_cases": [
+   [
+    0,
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   [
+    7,
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   [
+    7,
+    [
+     7,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   [
+    30,
+    [
+     0,
+     0,
+     3,
+     1,
+     0,
+     0
+    ]
+   ],
+   [
+    60,
+    [
+     0,
+     0,
+     4,
+     0,
+     2,
+     0
+    ]
+   ],
+   [
+    7,
+    [
+     0,
+     1,
+     1,
+     0,
+     0,
+     0
+    ]
+   ],
+   [
+    -5,
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   [
+    5,
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     -1
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    amount = rng.randint(0, 200)\n    available = [rng.randint(0, 5) for _ in range(6)]\n    return (amount, available)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "change making with fixed coins",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "compress_repeated",
+  "function": "compress_repeated",
+  "signature": "def compress_repeated(s: str) -> list:",
+  "spec": "Given a string s, return the maximal compression by repeated substrings as a list [unit, count], where unit is the shortest non-empty prefix of s such that unit repeated count times equals s, and count = len(s)//len(unit). If s is empty, return [\"\", 0]. If no proper repetition exists, return [s, 1]. If the argument is not a str, return None. The unit is found by testing prefix lengths from 1 upward and returning the first that divides len(s) and repeats to s.",
+  "reference": "def compress_repeated(s: str) -> list:\n    if not isinstance(s, str):\n        return None\n    n = len(s)\n    if n == 0:\n        return [\"\", 0]\n    for unit_len in range(1, n + 1):\n        if n % unit_len == 0:\n            unit = s[:unit_len]\n            if unit * (n // unit_len) == s:\n                return [unit, n // unit_len]\n    return [s, 1]\n",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "a"
+   ],
+   [
+    "aaaa"
+   ],
+   [
+    "abab"
+   ],
+   [
+    "abc"
+   ],
+   [
+    "abcabcabc"
+   ],
+   [
+    "aabbaabb"
+   ],
+   [
+    null
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 12)\n    if n == 0:\n        return (\"\",)\n    alphabet = \"abc\"\n    if rng.randint(0, 1) == 0:\n        divisors = [d for d in range(1, n + 1) if n % d == 0]\n        unit_len = rng.choice(divisors)\n        unit = \"\".join(rng.choice(alphabet) for _ in range(unit_len))\n        s = unit * (n // unit_len)\n    else:\n        s = \"\".join(rng.choice(alphabet) for _ in range(n))\n    return (s,)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "string compression by repeated substrings",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "matrix_rotate_transpose",
+  "function": "matrix_rotate_transpose",
+  "signature": "def matrix_rotate_transpose(matrix: list, op: str) -> list:",
+  "spec": "Given a matrix as a non-empty rectangular list of non-empty lists of integers, and an operation string, return the matrix after applying the operation. Allowed operations are 'rotate90', 'rotate180', 'rotate270', and 'transpose'. 'rotate90' rotates the matrix 90 degrees clockwise; 'rotate180' rotates 180 degrees; 'rotate270' rotates 270 degrees clockwise (or 90 degrees counterclockwise); 'transpose' swaps rows and columns. If the matrix is empty ([]), or any row is empty, or rows have different lengths, or any element is not an integer, or op is not one of the allowed strings, return None. For a valid 1x1 matrix, all operations return the same 1x1 matrix. For a single row or single column, rotations and transpose behave as expected: a 1xN matrix rotated 90 degrees becomes N x 1, etc.",
+  "reference": "def matrix_rotate_transpose(matrix: list, op: str) -> list:\n    if not isinstance(matrix, list) or len(matrix) == 0:\n        return None\n    if not all(isinstance(row, list) and len(row) > 0 for row in matrix):\n        return None\n    n_cols = len(matrix[0])\n    if not all(len(row) == n_cols for row in matrix):\n        return None\n    if not all(type(val) is int for row in matrix for val in row):\n        return None\n    if op not in ('rotate90', 'rotate180', 'rotate270', 'transpose'):\n        return None\n    if op == 'transpose':\n        return [list(col) for col in zip(*matrix)]\n    if op == 'rotate90':\n        return [list(row) for row in zip(*matrix[::-1])]\n    if op == 'rotate180':\n        return [row[::-1] for row in matrix[::-1]]\n    if op == 'rotate270':\n        return [list(row) for row in zip(*matrix)][::-1]\n    return None\n",
+  "edge_cases": [
+   [
+    [],
+    "rotate90"
+   ],
+   [
+    [
+     [
+      1
+     ]
+    ],
+    "transpose"
+   ],
+   [
+    [
+     [
+      1,
+      2
+     ],
+     [
+      3
+     ]
+    ],
+    "rotate90"
+   ],
+   [
+    [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      4
+     ]
+    ],
+    "rotate180"
+   ],
+   [
+    [
+     [
+      1,
+      2,
+      3
+     ]
+    ],
+    "rotate90"
+   ],
+   [
+    [
+     [
+      1
+     ],
+     [
+      2
+     ]
+    ],
+    "transpose"
+   ],
+   [
+    [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      4
+     ]
+    ],
+    "invalid"
+   ],
+   [
+    [
+     [
+      1,
+      "a"
+     ],
+     [
+      3,
+      4
+     ]
+    ],
+    "rotate90"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    valid_ops = ['rotate90', 'rotate180', 'rotate270', 'transpose']\n    if rng.random() < 0.1:\n        choice = rng.randint(0, 3)\n        if choice == 0:\n            return ([], 'rotate90')\n        elif choice == 1:\n            return ([[1, 2], [3]], 'rotate90')\n        elif choice == 2:\n            return ([[1, 'a'], [3, 4]], 'rotate90')\n        else:\n            return ([[1, 2], [3, 4]], 'bad')\n    rows = rng.randint(1, 5)\n    cols = rng.randint(1, 5)\n    matrix = [[rng.randint(-10, 10) for _ in range(cols)] for __ in range(rows)]\n    op = rng.choice(valid_ops)\n    return (matrix, op)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "matrix rotation and transposition",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "dedupe_first",
+  "function": "dedupe_first",
+  "signature": "def dedupe_first(items: list) -> list | None:",
+  "spec": "Return a new list containing the items from the input list `items` in their original order, with duplicates removed so only the first occurrence of each distinct item remains. Distinctness uses type-sensitive deep equality: two items are equal only if their types are identical; ints compare by numeric value, strings by exact character sequence, bools by identity (True equals only True, False equals only False), None equals only None, and lists are equal when they have the same length and all corresponding items are equal by this same rule. Thus True and 1 are distinct, False and 0 are distinct, and [] and [[]] are distinct. An empty input list returns an empty list. If `items` is not a list, return None.",
+  "reference": "def dedupe_first(items):\n    if not isinstance(items, list):\n        return None\n    def eq(a, b):\n        if type(a) is not type(b):\n            return False\n        if isinstance(a, list):\n            return len(a) == len(b) and all(eq(x, y) for x, y in zip(a, b))\n        return a == b\n    result = []\n    for item in items:\n        if not any(eq(item, seen) for seen in result):\n            result.append(item)\n    return result",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     1,
+     true,
+     1,
+     true
+    ]
+   ],
+   [
+    [
+     0,
+     false,
+     0
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      true
+     ]
+    ]
+   ],
+   [
+    [
+     [],
+     [
+      []
+     ],
+     [],
+     null
+    ]
+   ],
+   [
+    [
+     "a",
+     "b",
+     "a"
+    ]
+   ],
+   [
+    [
+     null,
+     false,
+     0,
+     null
+    ]
+   ],
+   [
+    42
+   ]
+  ],
+  "sampler": "def sample(rng):\n    def gen(depth):\n        if depth <= 0 or rng.random() < 0.5:\n            return rng.choice([None, False, True, 0, 1, 2, \"a\", \"b\", \"\"])\n        if rng.random() < 0.5:\n            return [gen(depth - 1) for _ in range(rng.randrange(0, 4))]\n        return rng.choice([None, False, True, 0, 1, 2, \"a\", \"b\", \"\"])\n    n = rng.randrange(0, 8)\n    return ([gen(rng.randrange(0, 4)) for _ in range(n)],)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "deduplication preserving first occurrence",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "bracket_depth_analysis",
+  "function": "bracket_depth_analysis",
+  "signature": "def bracket_depth_analysis(s: str) -> list:",
+  "spec": "Given a string `s`, consider only the bracket characters `(`, `)`, `[`, `]`, `{`, and `}`. Return a list `[round, square, curly]` where each value is the maximum depth at which that bracket type is opened, or 0 if that type never appears. Depth is the number of currently unmatched opening brackets after including the opening bracket, so a top-level pair has depth 1; for example `([])` returns `[1, 2, 0]`. If the brackets are not correctly balanced and nested\u2014meaning a closing bracket does not match the most recent unmatched opening bracket, a closing bracket appears with no unmatched opening, or the string ends with unmatched openings\u2014return `[-1, -1, -1]`. Empty input and input with no bracket characters return `[0, 0, 0]`. Non-bracket characters are ignored.",
+  "reference": "def bracket_depth_analysis(s: str) -> list:\n    pairs = {'(': ')', '[': ']', '{': '}'}\n    opening = set(pairs)\n    closing = set(pairs.values())\n    stack = []\n    depths = [0, 0, 0]\n    current = 0\n\n    for ch in s:\n        if ch in opening:\n            current += 1\n            idx = '([{'.index(ch)\n            if current > depths[idx]:\n                depths[idx] = current\n            stack.append(ch)\n        elif ch in closing:\n            if not stack:\n                return [-1, -1, -1]\n            if ch != pairs[stack.pop()]:\n                return [-1, -1, -1]\n            current -= 1\n\n    if stack:\n        return [-1, -1, -1]\n    return depths",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "abc"
+   ],
+   [
+    "((()))"
+   ],
+   [
+    "{[()]}"
+   ],
+   [
+    "a(b[c]d)e"
+   ],
+   [
+    "([)]"
+   ],
+   [
+    ")"
+   ],
+   [
+    "("
+   ]
+  ],
+  "sampler": "def sample(rng):\n    pairs = ['()', '[]', '{}']\n\n    def gen(n):\n        if n <= 0 or rng.random() < 0.35:\n            return ''\n        p = rng.choice(pairs)\n        return p[0] + gen(n - 1) + p[1] + gen(n - 1)\n\n    s = gen(rng.randint(0, 5))\n    chars = []\n    for ch in s:\n        if rng.random() < 0.2:\n            chars.append(rng.choice('ab c'))\n        chars.append(ch)\n    s = ''.join(chars)\n\n    if rng.random() < 0.3:\n        if s == '':\n            s = rng.choice('()[]{}')\n        else:\n            pos = rng.randrange(len(s))\n            s = s[:pos] + rng.choice('()[]{}') + s[pos+1:]\n\n    return (s,)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "bracket and nesting depth analysis",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "caesar_substitution",
+  "function": "f",
+  "signature": "def f(text: str, shift: int, key: str):",
+  "spec": "Given plaintext string `text`, integer `shift`, and substitution key `key`, return the ciphertext produced by first substituting each alphabetic character in `text` according to `key` (mapping 'a' to key[0], 'b' to key[1], ..., 'z' to key[25]; uppercase letters map to the uppercase of the corresponding key letter; non-alphabetic characters are unchanged), then applying a Caesar shift to each alphabetic character in the resulting string by `shift` positions forward in the alphabet, wrapping around and preserving case. The key must be exactly 26 lowercase ASCII letters with no duplicates; if it is not, return None. A negative shift means shift backward, and shifts are normalized modulo 26. Empty text returns empty string.",
+  "reference": "def f(text: str, shift: int, key: str):\n    if len(key) != 26 or not all('a' <= c <= 'z' for c in key) or len(set(key)) != 26:\n        return None\n    sub = {chr(ord('a')+i): c for i, c in enumerate(key)}\n    res = []\n    for ch in text:\n        if 'a' <= ch <= 'z':\n            ch2 = sub[ch]\n        elif 'A' <= ch <= 'Z':\n            ch2 = sub[chr(ord(ch)-ord('A')+ord('a'))].upper()\n        else:\n            ch2 = ch\n        if 'a' <= ch2 <= 'z':\n            base = ord('a')\n            idx = (ord(ch2) - base + shift) % 26\n            res.append(chr(base + idx))\n        elif 'A' <= ch2 <= 'Z':\n            base = ord('A')\n            idx = (ord(ch2) - base + shift) % 26\n            res.append(chr(base + idx))\n        else:\n            res.append(ch2)\n    return ''.join(res)",
+  "edge_cases": [
+   [
+    "",
+    3,
+    "abcdefghijklmnopqrstuvwxyz"
+   ],
+   [
+    "abc",
+    0,
+    "abcdefghijklmnopqrstuvwxyz"
+   ],
+   [
+    "abc",
+    1,
+    "abcdefghijklmnopqrstuvwxyz"
+   ],
+   [
+    "abc",
+    -1,
+    "abcdefghijklmnopqrstuvwxyz"
+   ],
+   [
+    "Hello, World!",
+    3,
+    "zyxwvutsrqponmlkjihgfedcba"
+   ],
+   [
+    "AbC",
+    26,
+    "abcdefghijklmnopqrstuvwxyz"
+   ],
+   [
+    "abc",
+    3,
+    "abc"
+   ],
+   [
+    "abc",
+    3,
+    "abcdefghijklmnopqrstuvwxyzz"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    import string\n    alphabet = list(string.ascii_lowercase)\n    rng.shuffle(alphabet)\n    key = ''.join(alphabet)\n    shift = rng.randint(-100, 100)\n    chars = string.ascii_letters + string.digits + \" ,.!?\"\n    n = rng.randint(0, 20)\n    text = ''.join(rng.choice(chars) for _ in range(n))\n    return (text, shift, key)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "caesar and substitution ciphers",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "case_to_snake",
+  "function": "to_snake",
+  "signature": "def to_snake(s: str) -> str:",
+  "spec": "to_snake(s) takes a string and returns its snake_case form, or '' for invalid input. Valid separated inputs use exactly one separator type ('_' or '-', never both) with no leading, trailing, or adjacent separators, and each separated part contains only lowercase ASCII letters and digits. Valid separatorless inputs contain only ASCII letters and digits; if all characters are lowercase or digits, the whole string is one word, otherwise split into words using the boundary rules. Boundary rules: split before an uppercase letter when the previous character is lowercase or digit, and also before an uppercase letter when the previous character is uppercase and the next character is lowercase; digits behave like lowercase. After splitting, join all words with '_' and lowercase every character. Empty string, characters outside [A-Za-z0-9_-], both separator types, bad separator placement, or uppercase letters inside separated parts are invalid and return ''.",
+  "reference": "def to_snake(s: str) -> str:\n    allowed = set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-')\n    if not s or any(ch not in allowed for ch in s):\n        return ''\n    if '_' in s or '-' in s:\n        if '_' in s and '-' in s:\n            return ''\n        sep = '_' if '_' in s else '-'\n        if s[0] == sep or s[-1] == sep or sep * 2 in s:\n            return ''\n        parts = s.split(sep)\n        for p in parts:\n            if not p or any(ch not in 'abcdefghijklmnopqrstuvwxyz0123456789' for ch in p):\n                return ''\n        return '_'.join(parts)\n    if not any(ch.isupper() for ch in s):\n        return s.lower()\n    words = []\n    current = s[0]\n    for i in range(1, len(s)):\n        ch = s[i]\n        prev = s[i - 1]\n        if ch.isupper():\n            if prev.islower() or prev.isdigit():\n                words.append(current)\n                current = ch\n            elif prev.isupper() and i + 1 < len(s) and s[i + 1].islower():\n                words.append(current)\n                current = ch\n            else:\n                current += ch\n        else:\n            current += ch\n    words.append(current)\n    return '_'.join(word.lower() for word in words)",
+  "edge_cases": [
+   [
+    "parseHTTPResponse"
+   ],
+   [
+    "HTTPServer"
+   ],
+   [
+    "version2Value"
+   ],
+   [
+    "foo_bar"
+   ],
+   [
+    "foo-bar"
+   ],
+   [
+    "foo__bar"
+   ],
+   [
+    "fooBar_baz-qux"
+   ],
+   [
+    ""
+   ]
+  ],
+  "sampler": "def sample(rng):\n    styles = ['snake', 'kebab', 'camel', 'pascal', 'single', 'invalid']\n    style = rng.choice(styles)\n    base = ['foo', 'bar', 'baz', 'qux', 'a', 'b', '2', 'value']\n    words = [rng.choice(base) for _ in range(rng.randint(1, 4))]\n    if style == 'snake':\n        s = '_'.join(w.lower() for w in words)\n    elif style == 'kebab':\n        s = '-'.join(w.lower() for w in words)\n    elif style == 'camel':\n        s = words[0].lower() + ''.join(w.capitalize() for w in words[1:])\n    elif style == 'pascal':\n        s = ''.join(w.capitalize() for w in words)\n    elif style == 'single':\n        s = rng.choice(['word', 'word2', '2word', '123'])\n    else:\n        s = rng.choice(['foo__bar', '-foo', 'foo-', 'foo_bar-baz', 'fooBar_baz', ''])\n    return (s,)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "snake, camel and kebab case",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "unitary_divisors",
+  "function": "unitary_divisors",
+  "signature": "def unitary_divisors(n: int) -> list:",
+  "spec": "Given an integer n, return the sorted list of its unitary divisors. A divisor d of n is unitary if d is positive, divides n, and gcd(d, n // d) == 1. If n <= 0, return [] because unitary divisors are only defined for positive integers. For n == 1, return [1]. The output list must be in ascending numerical order with no duplicate values.",
+  "reference": "def unitary_divisors(n: int) -> list:\n    if n <= 0:\n        return []\n    factors = []\n    temp = n\n    p = 2\n    while p * p <= temp:\n        if temp % p == 0:\n            power = 1\n            temp //= p\n            while temp % p == 0:\n                temp //= p\n                power += 1\n            factors.append(p ** power)\n        p += 1\n    if temp > 1:\n        factors.append(temp)\n    res = [1]\n    for pe in factors:\n        res = res + [x * pe for x in res]\n    res.sort()\n    return res\n",
+  "edge_cases": [
+   [
+    1
+   ],
+   [
+    2
+   ],
+   [
+    12
+   ],
+   [
+    8
+   ],
+   [
+    36
+   ],
+   [
+    0
+   ],
+   [
+    -6
+   ],
+   [
+    30
+   ]
+  ],
+  "sampler": "def sample(rng):\n    if rng.random() < 0.2:\n        n = rng.randint(-20, 0)\n    else:\n        n = rng.randint(1, 300)\n    return (n,)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "prime factorization and divisors",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "pal_partition_counts",
+  "function": "pal_partition_counts",
+  "signature": "def pal_partition_counts(s: str) -> list:",
+  "spec": "Return a list of length len(s)+1 where the element at index i is the number of ways to partition the prefix s[:i] into one or more contiguous non-empty substrings such that every substring is a palindrome. A palindrome is a string equal to its reverse; every one-character string is a palindrome. The empty prefix s[:0] has exactly one partition, the empty partition. Input s is valid if it is a string; there are no character restrictions. If s is not a string, return None.",
+  "reference": "def pal_partition_counts(s: str) -> list:\n    if not isinstance(s, str):\n        return None\n    n = len(s)\n    counts = [0] * (n + 1)\n    counts[0] = 1\n    for i in range(1, n + 1):\n        total = 0\n        for j in range(i):\n            sub = s[j:i]\n            if sub == sub[::-1]:\n                total += counts[j]\n        counts[i] = total\n    return counts\n",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "a"
+   ],
+   [
+    "aa"
+   ],
+   [
+    "ab"
+   ],
+   [
+    "aba"
+   ],
+   [
+    "aaaa"
+   ],
+   [
+    123
+   ],
+   [
+    null
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 8)\n    return (\"\".join(rng.choice(\"ab\") for _ in range(n)),)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "palindrome partitioning counts",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "topo_tiebreak",
+  "function": "topo_tiebreak",
+  "signature": "def topo_tiebreak(nodes: list) -> list:",
+  "spec": "Input is a list of nodes, where each node is a two-element list [name, deps]; name is a str and deps is a list of str. Return the lexicographically smallest topological ordering of all node names, where every dependency in deps must appear before the node. At each step, among nodes whose dependencies have all been placed, choose the smallest remaining name using Python string comparison. Duplicate dependencies within a node are ignored, and dependencies may be listed in any order. If the input is not a list, any node has the wrong shape, names are not unique strings, a dependency is not a string or does not name a node in the input, or the dependency graph contains a cycle, return None. An empty input list returns [].",
+  "reference": "def topo_tiebreak(nodes: list) -> list:\n    import heapq\n\n    if not isinstance(nodes, list):\n        return None\n\n    names = []\n    deps_by_name = {}\n    seen = set()\n\n    for item in nodes:\n        if not isinstance(item, list) or len(item) != 2:\n            return None\n        name, deps = item\n        if not isinstance(name, str) or not isinstance(deps, list):\n            return None\n        if name in seen:\n            return None\n        seen.add(name)\n        names.append(name)\n\n        unique_deps = []\n        for d in deps:\n            if not isinstance(d, str):\n                return None\n            if d not in unique_deps:\n                unique_deps.append(d)\n        deps_by_name[name] = unique_deps\n\n    for name in names:\n        for d in deps_by_name[name]:\n            if d not in seen:\n                return None\n\n    indegree = {name: 0 for name in names}\n    adj = {name: [] for name in names}\n\n    for name in names:\n        for d in deps_by_name[name]:\n            adj[d].append(name)\n            indegree[name] += 1\n\n    heap = [name for name in names if indegree[name] == 0]\n    heapq.heapify(heap)\n\n    order = []\n    while heap:\n        u = heapq.heappop(heap)\n        order.append(u)\n        for v in adj[u]:\n            indegree[v] -= 1\n            if indegree[v] == 0:\n                heapq.heappush(heap, v)\n\n    if len(order) != len(names):\n        return None\n\n    return order\n",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     [
+      "a",
+      []
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "b",
+      []
+     ],
+     [
+      "a",
+      []
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "a",
+      [
+       "b"
+      ]
+     ],
+     [
+      "b",
+      []
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "a",
+      [
+       "b"
+      ]
+     ],
+     [
+      "b",
+      [
+       "a"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "a",
+      [
+       "b",
+       "b"
+      ]
+     ],
+     [
+      "b",
+      []
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "a",
+      [
+       "missing"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "a",
+      []
+     ],
+     [
+      "a",
+      []
+     ]
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 6)\n    names = [f\"n{i}\" for i in range(n)]\n    rng.shuffle(names)\n    nodes = []\n    for i, name in enumerate(names):\n        deps = []\n        for earlier in names[:i]:\n            if rng.random() < 0.35:\n                deps.append(earlier)\n        if deps and rng.random() < 0.2:\n            deps.append(deps[rng.randrange(len(deps))])\n        nodes.append([name, deps])\n    return (nodes,)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "topological ordering with tie-breaking",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "poly_mul",
+  "function": "poly_mul",
+  "signature": "def poly_mul(a: list, b: list):",
+  "spec": "The function poly_mul(a, b) takes two lists of integers representing polynomial coefficients from constant term to highest degree. It returns the list of integer coefficients of their product in the same order, with all trailing zero coefficients removed; if the result is the zero polynomial, it returns [0]. A valid input is a non-empty list containing only ints that are not bools; trailing zero coefficients are allowed. If either argument is not such a list, or is empty, return None. Inputs are not modified.",
+  "reference": "def poly_mul(a: list, b: list):\n    if not isinstance(a, list) or not isinstance(b, list):\n        return None\n    if len(a) == 0 or len(b) == 0:\n        return None\n    for x in a:\n        if isinstance(x, bool) or not isinstance(x, int):\n            return None\n    for x in b:\n        if isinstance(x, bool) or not isinstance(x, int):\n            return None\n    res = [0] * (len(a) + len(b) - 1)\n    for i, ai in enumerate(a):\n        if ai == 0:\n            continue\n        for j, bj in enumerate(b):\n            res[i + j] += ai * bj\n    while len(res) > 1 and res[-1] == 0:\n        res.pop()\n    return res",
+  "edge_cases": [
+   [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    [
+     0
+    ],
+    [
+     5,
+     6
+    ]
+   ],
+   [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     1,
+     -1
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   [
+    [
+     1,
+     2
+    ],
+    []
+   ],
+   [
+    [
+     1,
+     true
+    ],
+    [
+     1
+    ]
+   ],
+   [
+    [
+     "a"
+    ],
+    [
+     1
+    ]
+   ],
+   [
+    [
+     1
+    ],
+    [
+     2,
+     3,
+     0,
+     0
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    a_len = rng.randint(1, 6)\n    b_len = rng.randint(1, 6)\n    a = [rng.randint(-5, 5) for _ in range(a_len)]\n    b = [rng.randint(-5, 5) for _ in range(b_len)]\n    if rng.random() < 0.3:\n        a.extend([0] * rng.randint(1, 3))\n    if rng.random() < 0.3:\n        b.extend([0] * rng.randint(1, 3))\n    return (a, b)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "polynomial arithmetic on coefficient lists",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "squash_game",
+  "function": "squash_game",
+  "signature": "def squash_game(rallies: list) -> list:",
+  "spec": "Given a list of rally winners, each either 'A' or 'B', simulate a game of squash under point-a-rally scoring to 11. Return [score_a, score_b, winner] where winner is 'A', 'B', or '' if the game has not ended. The game ends as soon as one side has at least 11 points and leads by at least 2; there is no cap, so at 10-10 play continues until a two-point lead. Any rallies after the game has ended are ignored. If the input is not a list, or contains any item other than 'A' or 'B', return None. Empty input returns [0, 0, ''].",
+  "reference": "def squash_game(rallies: list) -> list:\n    if not isinstance(rallies, list):\n        return None\n    for r in rallies:\n        if r not in ('A', 'B'):\n            return None\n    a = b = 0\n    for r in rallies:\n        if r == 'A':\n            a += 1\n        else:\n            b += 1\n        if (a >= 11 or b >= 11) and abs(a - b) >= 2:\n            return [a, b, 'A' if a > b else 'B']\n    return [a, b, '']",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     "A",
+     "B",
+     "A"
+    ]
+   ],
+   [
+    [
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A"
+    ]
+   ],
+   [
+    [
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "B",
+     "A"
+    ]
+   ],
+   [
+    [
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "A",
+     "A"
+    ]
+   ],
+   [
+    [
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "B",
+     "A"
+    ]
+   ],
+   [
+    [
+     "A",
+     "C"
+    ]
+   ],
+   [
+    [
+     "not a list"
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 30)\n    return ([rng.choice(['A', 'B']) for _ in range(n)],)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "score keeping for a racket sport",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "fraction_rpn",
+  "function": "fraction_rpn",
+  "signature": "def fraction_rpn(tokens: list) -> list | None:",
+  "spec": "Given a list `tokens`, evaluate it as a Reverse Polish Notation expression over fractions; if `tokens` is not a list, return `None`. A valid token is either a list `[numerator, denominator]` with exactly two elements both of exact type `int` (not `bool`) and denominator nonzero, or one of the strings `\"+\"`, `\"-\"`, `\"*\"`, `\"/\"`. Fractions are always reduced to lowest terms with positive denominator; zero is represented as `[0, 1]`. Operators pop the right operand then the left operand and compute `(a/b)+(c/d)=(ad+cb)/(bd)`, `(a/b)-(c/d)=(ad-cb)/(bd)`, `(a/b)*(c/d)=(ac)/(bd)`, and `(a/b)/(c/d)=(ad)/(bc)` when `c != 0`. If any token is invalid, an operator has fewer than two operands, division by zero is attempted, or the final stack does not contain exactly one fraction, return `None`; otherwise return the final fraction as a list `[numerator, denominator]`.",
+  "reference": "from math import gcd\n\ndef fraction_rpn(tokens: list) -> list | None:\n    if type(tokens) is not list:\n        return None\n\n    def is_int(x):\n        return type(x) is int\n\n    def reduce(n, d):\n        if d == 0:\n            return None\n        if n == 0:\n            return [0, 1]\n        if d < 0:\n            n, d = -n, -d\n        g = gcd(abs(n), d)\n        return [n // g, d // g]\n\n    stack = []\n    for tok in tokens:\n        if type(tok) is list:\n            if len(tok) != 2 or not is_int(tok[0]) or not is_int(tok[1]):\n                return None\n            if tok[1] == 0:\n                return None\n            f = reduce(tok[0], tok[1])\n            if f is None:\n                return None\n            stack.append(f)\n        elif type(tok) is str and tok in (\"+\", \"-\", \"*\", \"/\"):\n            if len(stack) < 2:\n                return None\n            right = stack.pop()\n            left = stack.pop()\n            a, b = left\n            c, d = right\n            if tok == \"+\":\n                n = a * d + c * b\n                den = b * d\n            elif tok == \"-\":\n                n = a * d - c * b\n                den = b * d\n            elif tok == \"*\":\n                n = a * c\n                den = b * d\n            else:\n                if c == 0:\n                    return None\n                n = a * d\n                den = b * c\n            f = reduce(n, den)\n            if f is None:\n                return None\n            stack.append(f)\n        else:\n            return None\n\n    if len(stack) == 1:\n        return stack[0]\n    return None\n",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     [
+      1,
+      0
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      2
+     ],
+     [
+      0,
+      1
+     ],
+     "/"
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      -2
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      0,
+      5
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      2
+     ],
+     "+"
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      4
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "sampler": "import random\n\ndef sample(rng):\n    def rand_fraction(nonzero_num=False):\n        while True:\n            n = rng.randint(-20, 20)\n            d = rng.randint(-20, 20)\n            if d != 0 and (not nonzero_num or n != 0):\n                return [n, d]\n\n    tokens = [rand_fraction()]\n    ops_needed = rng.randint(0, 5)\n    for _ in range(ops_needed):\n        op = rng.choice([\"+\", \"-\", \"*\", \"/\"])\n        right = rand_fraction(nonzero_num=(op == \"/\"))\n        tokens.append(right)\n        tokens.append(op)\n    return (tokens,)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "fraction arithmetic in lowest terms",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "elevator_route",
+  "function": "elevator_route",
+  "signature": "def elevator_route(start: int, direction: str, requests: list) -> list:",
+  "spec": "Given an integer start floor, a direction string ('up', 'down', or 'idle'), and a list of requested floors, return the order in which an elevator visits those floors. Duplicate requests are ignored, and the start floor is never included. If direction is 'up', first visit all requested floors greater than start in ascending order, then all requested floors less than start in descending order; 'down' is the opposite. If direction is 'idle', choose the requested floor closest to start (tie: lower floor), then continue from that floor as if the direction is toward it, without repeating the chosen floor. If start is not an int (bool is not an int), direction is not one of the three strings, requests is not a list, any request is not an int (bool is not an int), or no requested floor remains after ignoring start, return [].",
+  "reference": "def elevator_route(start: int, direction: str, requests: list) -> list:\n    if isinstance(start, bool) or not isinstance(start, int):\n        return []\n    if not isinstance(direction, str) or direction not in ('up', 'down', 'idle'):\n        return []\n    if not isinstance(requests, list):\n        return []\n    for r in requests:\n        if isinstance(r, bool) or not isinstance(r, int):\n            return []\n    floors = [f for f in sorted(set(requests)) if f != start]\n    if not floors:\n        return []\n    if direction == 'up':\n        above = [f for f in floors if f > start]\n        below = [f for f in floors if f < start]\n        return sorted(above) + sorted(below, reverse=True)\n    if direction == 'down':\n        below = [f for f in floors if f < start]\n        above = [f for f in floors if f > start]\n        return sorted(below, reverse=True) + sorted(above)\n    nearest = min(floors, key=lambda f: (abs(f - start), f))\n    if nearest > start:\n        d = 'up'\n    elif nearest < start:\n        d = 'down'\n    else:\n        return []\n    rem = [f for f in floors if f != nearest]\n    if d == 'up':\n        above = [f for f in rem if f > nearest]\n        below = [f for f in rem if f < nearest]\n        return [nearest] + sorted(above) + sorted(below, reverse=True)\n    else:\n        below = [f for f in rem if f < nearest]\n        above = [f for f in rem if f > nearest]\n        return [nearest] + sorted(below, reverse=True) + sorted(above)",
+  "edge_cases": [
+   [
+    5,
+    "up",
+    [
+     3,
+     7,
+     6,
+     3,
+     5
+    ]
+   ],
+   [
+    5,
+    "down",
+    [
+     3,
+     7,
+     6,
+     3,
+     5
+    ]
+   ],
+   [
+    5,
+    "idle",
+    [
+     3,
+     7
+    ]
+   ],
+   [
+    5,
+    "idle",
+    [
+     1,
+     3,
+     7,
+     9
+    ]
+   ],
+   [
+    5,
+    "up",
+    []
+   ],
+   [
+    5,
+    "sideways",
+    [
+     1
+    ]
+   ],
+   [
+    5,
+    "up",
+    [
+     1,
+     "a"
+    ]
+   ],
+   [
+    0,
+    "down",
+    [
+     -1,
+     -2,
+     1,
+     2
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    start = rng.randint(-10, 10)\n    direction = rng.choice(['up', 'down', 'idle'])\n    n = rng.randint(0, 8)\n    requests = [rng.randint(-10, 10) for _ in range(n)]\n    return (start, direction, requests)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "elevator or traffic light state machine",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "queue_wait",
+  "function": "queue_wait",
+  "signature": "def queue_wait(arrivals: list, services: list) -> list:",
+  "spec": "Given two lists of nonnegative integers, arrivals and services, representing arrival times and service durations for a single-server FIFO queue, return a list of each customer's waiting time before service starts in the same order. The server is idle before time 0; each customer starts at the later of their arrival time and the previous customer's finish time, and waiting time is start time minus arrival time. If both lists are empty return []; if either argument is not a list, lengths differ, any value is not an int or is a bool, any value is negative, or arrivals is not sorted nondecreasingly, return None. Customers with equal arrival times are processed in list order, and a zero service duration allows the next customer to start at the same finish time when their arrival is not later.",
+  "reference": "def queue_wait(arrivals: list, services: list) -> list:\n    if not isinstance(arrivals, list) or not isinstance(services, list):\n        return None\n    if len(arrivals) != len(services):\n        return None\n    result = []\n    finish = 0\n    for i in range(len(arrivals)):\n        a = arrivals[i]\n        s = services[i]\n        if type(a) is not int or type(s) is not int:\n            return None\n        if a < 0 or s < 0:\n            return None\n        if i > 0 and a < arrivals[i - 1]:\n            return None\n        start = a if a > finish else finish\n        result.append(start - a)\n        finish = start + s\n    return result",
+  "edge_cases": [
+   [
+    [],
+    []
+   ],
+   [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   [
+    [
+     1,
+     4
+    ],
+    [
+     2,
+     2
+    ]
+   ],
+   [
+    [
+     5,
+     5
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     2
+    ]
+   ],
+   [
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     2
+    ]
+   ],
+   [
+    [
+     -1
+    ],
+    [
+     3
+    ]
+   ],
+   [
+    [
+     true
+    ],
+    [
+     1
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 6)\n    arrivals = []\n    t = 0\n    for _ in range(n):\n        t += rng.randint(0, 4)\n        arrivals.append(t)\n    services = [rng.randint(0, 5) for _ in range(n)]\n    return (arrivals, services)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "queue wait time simulation",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "sorted_set_op",
+  "function": "sorted_set_op",
+  "signature": "def sorted_set_op(a: list, b: list, op: str):",
+  "spec": "Take two lists of integers `a` and `b` and a string `op`. Each input list must be sorted in non-decreasing order; duplicate values are allowed and are ignored as set elements. The returned value is the sorted list of unique integers resulting from the set operation named by `op`: `'union'` returns all elements in either list, `'intersection'` returns elements in both, `'difference'` returns elements in `a` but not `b`, and `'symmetric_difference'` returns elements in exactly one list. If any argument has the wrong type, any list contains a non-int (booleans are not accepted as ints), any list is not sorted non-decreasing, or `op` is not one of the four supported strings, return `None`. Empty lists are valid and produce the usual set results.",
+  "reference": "def sorted_set_op(a: list, b: list, op: str):\n    if not isinstance(a, list) or not isinstance(b, list) or not isinstance(op, str):\n        return None\n    if op not in {\"union\", \"intersection\", \"difference\", \"symmetric_difference\"}:\n        return None\n    for x in a:\n        if type(x) is not int:\n            return None\n    for x in b:\n        if type(x) is not int:\n            return None\n    for i in range(1, len(a)):\n        if a[i - 1] > a[i]:\n            return None\n    for i in range(1, len(b)):\n        if b[i - 1] > b[i]:\n            return None\n    set_a = set(a)\n    set_b = set(b)\n    if op == \"union\":\n        result = set_a | set_b\n    elif op == \"intersection\":\n        result = set_a & set_b\n    elif op == \"difference\":\n        result = set_a - set_b\n    else:\n        result = set_a ^ set_b\n    return sorted(result)",
+  "edge_cases": [
+   [
+    [],
+    [],
+    "union"
+   ],
+   [
+    [
+     1,
+     1,
+     2
+    ],
+    [
+     2,
+     3,
+     3
+    ],
+    "union"
+   ],
+   [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     2,
+     3,
+     4
+    ],
+    "intersection"
+   ],
+   [
+    [
+     1,
+     2,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    "difference"
+   ],
+   [
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    "symmetric_difference"
+   ],
+   [
+    [
+     2,
+     1
+    ],
+    [],
+    "union"
+   ],
+   [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    "xor"
+   ],
+   [
+    [
+     true
+    ],
+    [],
+    "union"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    def sorted_list():\n        n = rng.randrange(0, 9)\n        vals = [rng.randrange(-5, 6) for _ in range(n)]\n        vals.sort()\n        if vals and rng.randrange(3) == 0:\n            idx = rng.randrange(len(vals))\n            vals.insert(idx, vals[idx])\n        return vals\n    a = sorted_list()\n    b = sorted_list()\n    op = rng.choice([\"union\", \"intersection\", \"difference\", \"symmetric_difference\"])\n    return (a, b, op)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "set operations on sorted lists",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "allocate_rooms",
+  "function": "allocate_rooms",
+  "signature": "def allocate_rooms(groups: list, rooms: list) -> list:",
+  "spec": "Given lists groups and rooms of nonnegative ints representing group sizes and room capacities, allocate each group to one room. Process groups in decreasing size, breaking ties by increasing original index. For each group, choose the room with the smallest original capacity that is at least the group size and whose remaining capacity is at least the group size; ties on capacity go to the smallest room index, then subtract the group size from that room's remaining capacity. Return a list of length len(groups) giving each original group's assigned room index, or -1 if no room can fit. If groups or rooms is not a list, or contains any value that is not an int (bool is not int) or is negative, return []; empty groups returns []; empty rooms returns a list of -1 for every group. Zero-size groups are valid and consume no capacity.",
+  "reference": "def allocate_rooms(groups: list, rooms: list) -> list:\n    if not isinstance(groups, list) or not isinstance(rooms, list):\n        return []\n    for x in groups + rooms:\n        if type(x) is not int or x < 0:\n            return []\n    n = len(groups)\n    if n == 0:\n        return []\n    remaining = rooms[:]\n    result = [-1] * n\n    order = sorted(range(n), key=lambda i: (-groups[i], i))\n    for i in order:\n        size = groups[i]\n        best = -1\n        best_cap = None\n        for j, cap in enumerate(rooms):\n            if remaining[j] >= size:\n                if best_cap is None or cap < best_cap or (cap == best_cap and j < best):\n                    best = j\n                    best_cap = cap\n        if best != -1:\n            remaining[best] -= size\n            result[i] = best\n    return result\n",
+  "edge_cases": [
+   [
+    [],
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     1,
+     2
+    ],
+    []
+   ],
+   [
+    [
+     2,
+     2
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   [
+    [
+     5,
+     1
+    ],
+    [
+     3
+    ]
+   ],
+   [
+    [
+     -1,
+     2
+    ],
+    [
+     3
+    ]
+   ],
+   [
+    [
+     true,
+     2
+    ],
+    [
+     3
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 6)\n    m = rng.randint(0, 6)\n    groups = [rng.randint(0, 5) for _ in range(n)]\n    rooms = [rng.randint(0, 5) for _ in range(m)]\n    return (groups, rooms)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "seat or room allocation",
+  "validation": {
+   "inputs": 47,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "parse_kv_config",
+  "function": "parse_kv_config",
+  "signature": "def parse_kv_config(lines: list[str]) -> list[list]:",
+  "spec": "Parse a list of configuration lines into a list of [key, value] pairs in first-appearance order. Lines that are empty, whitespace-only, or whose first non-space character is # are ignored; inline comments are not recognized. Each remaining line is split at the first =; the part before it is stripped to form the key, and the part after it is stripped to form the raw value. If there is no =, the key is empty, a quoted value is unterminated, has an unknown escape, or has trailing non-whitespace after the closing quote, return []. An unquoted raw value is parsed as None for null/none (case-insensitive), as a boolean for true/false (case-insensitive), as an integer for -?[0-9]+, and otherwise as a string; an empty raw value is the empty string. A double-quoted raw value is always a string and supports backslash escapes for double quote, backslash, n, t, and r; if a key has already been seen, that line is skipped before value validation.",
+  "reference": "import re\n\ndef parse_kv_config(lines: list[str]) -> list[list]:\n    seen = set()\n    result = []\n    for raw in lines:\n        s = raw.strip()\n        if not s or s.startswith('#'):\n            continue\n        if '=' not in s:\n            return []\n        key, rest = s.split('=', 1)\n        key = key.strip()\n        if not key:\n            return []\n        if key in seen:\n            continue\n        seen.add(key)\n        rest = rest.strip()\n        if rest == '':\n            value = ''\n        elif rest[0] == '\"':\n            val = ''\n            i = 1\n            closed = False\n            while i < len(rest):\n                c = rest[i]\n                if c == '\\\\':\n                    if i + 1 >= len(rest):\n                        return []\n                    nxt = rest[i + 1]\n                    if nxt == '\"' or nxt == '\\\\':\n                        val += nxt\n                    elif nxt == 'n':\n                        val += '\\n'\n                    elif nxt == 't':\n                        val += '\\t'\n                    elif nxt == 'r':\n                        val += '\\r'\n                    else:\n                        return []\n                    i += 2\n                elif c == '\"':\n                    if rest[i + 1:].strip():\n                        return []\n                    closed = True\n                    i += 1\n                    break\n                else:\n                    val += c\n                    i += 1\n            if not closed:\n                return []\n            value = val\n        else:\n            low = rest.lower()\n            if low == 'null' or low == 'none':\n                value = None\n            elif low == 'true':\n                value = True\n            elif low == 'false':\n                value = False\n            elif re.fullmatch(r'-?[0-9]+', rest):\n                value = int(rest)\n            else:\n                value = rest\n        result.append([key, value])\n    return result\n",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     "",
+     "   ",
+     "# comment",
+     "  # another"
+    ]
+   ],
+   [
+    [
+     "a=1",
+     "b = true",
+     "a=2",
+     "c = \"hello world\"",
+     "d = null"
+    ]
+   ],
+   [
+    [
+     "a=1",
+     "badline"
+    ]
+   ],
+   [
+    [
+     "a=\"abc"
+    ]
+   ],
+   [
+    [
+     "a=1",
+     "a=\"unterminated",
+     "b=2"
+    ]
+   ],
+   [
+    [
+     "path = \"C:\\\\temp\\\\#1\"",
+     "x = \"a\\nb\""
+    ]
+   ],
+   [
+    [
+     "x=-0",
+     "y=00123",
+     "z=+1"
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    keys = [\"alpha\", \"beta\", \"gamma\", \"delta\", \"epsilon\"]\n    lines = []\n    for _ in range(rng.randint(0, 8)):\n        if rng.random() < 0.15:\n            lines.append(rng.choice([\"\", \"   \", \"# comment\", \"  # ignored\"]))\n            continue\n        key = rng.choice(keys)\n        typ = rng.choice([\"int\", \"bool\", \"null\", \"str\", \"quoted\", \"empty\"])\n        if typ == \"int\":\n            value = str(rng.randint(-100, 100))\n        elif typ == \"bool\":\n            value = rng.choice([\"true\", \"false\", \"True\", \"FALSE\"])\n        elif typ == \"null\":\n            value = rng.choice([\"null\", \"none\", \"NULL\"])\n        elif typ == \"str\":\n            value = rng.choice([\"hello world\", \"a#b\", \"123abc\", \"+12\"])\n        elif typ == \"quoted\":\n            value = '\"' + rng.choice([\"hello world\", \"a b\", \"x#y\", \"C temp\"]) + '\"'\n        else:\n            value = \"\"\n        lines.append(f\"{key} = {value}\")\n    return (lines,)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "parsing key=value configuration lines",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "bowling_score",
+  "function": "bowling_score",
+  "signature": "def bowling_score(rolls: list) -> int:",
+  "spec": "Given a list of integers representing the number of pins knocked down on each roll of a ten-pin bowling game, return the total score. A valid game has 10 frames; in frames 1-9 a strike is a single 10, a spare is two rolls summing to 10, and an open frame is two rolls summing to less than 10. In the 10th frame, two rolls are needed for an open frame, three rolls are needed for a spare or a strike; after a first strike, the second roll may be 0-10, and the third roll may be 0-10 if the second roll is 10, otherwise at most 10 minus the second roll; after a spare, the third roll may be 0-10. Scoring adds each roll's pins plus one bonus of the next roll for a spare and two bonus rolls for a strike; bonus rolls in the 10th are not further bonused. Return -1 if the input is empty, any value is not an integer from 0 to 10 (booleans are not valid rolls), the frame structure is invalid, or there are extra rolls after the game.",
+  "reference": "def bowling_score(rolls: list) -> int:\n    if not isinstance(rolls, list):\n        return -1\n    for x in rolls:\n        if isinstance(x, bool) or not isinstance(x, int) or x < 0 or x > 10:\n            return -1\n    n = len(rolls)\n    if n < 11 or n > 21:\n        return -1\n    i = 0\n    score = 0\n    for _ in range(9):\n        if i >= n:\n            return -1\n        first = rolls[i]\n        if first == 10:\n            if i + 2 >= n:\n                return -1\n            score += 10 + rolls[i + 1] + rolls[i + 2]\n            i += 1\n        else:\n            if i + 1 >= n:\n                return -1\n            second = rolls[i + 1]\n            if first < 0 or first > 9 or second < 0 or second > 10 - first:\n                return -1\n            score += first + second\n            if first + second == 10:\n                if i + 2 >= n:\n                    return -1\n                score += rolls[i + 2]\n            i += 2\n    if i >= n:\n        return -1\n    first10 = rolls[i]\n    if first10 < 0 or first10 > 10:\n        return -1\n    if first10 == 10:\n        if i + 2 >= n:\n            return -1\n        second10 = rolls[i + 1]\n        if second10 < 0 or second10 > 10:\n            return -1\n        third10 = rolls[i + 2]\n        if second10 < 10:\n            if third10 < 0 or third10 > 10 - second10:\n                return -1\n        else:\n            if third10 < 0 or third10 > 10:\n                return -1\n        score += 10 + second10 + third10\n        i += 3\n    else:\n        if i + 1 >= n:\n            return -1\n        second10 = rolls[i + 1]\n        if second10 < 0 or second10 > 10 - first10:\n            return -1\n        score += first10 + second10\n        if first10 + second10 == 10:\n            if i + 2 >= n:\n                return -1\n            third10 = rolls[i + 2]\n            if third10 < 0 or third10 > 10:\n                return -1\n            score += third10\n            i += 3\n        else:\n            i += 2\n    if i != n:\n        return -1\n    return score\n",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10
+    ]
+   ],
+   [
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   [
+    [
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5
+    ]
+   ],
+   [
+    [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     9,
+     0
+    ]
+   ],
+   [
+    [
+     9,
+     2
+    ]
+   ],
+   [
+    [
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     10,
+     7,
+     4
+    ]
+   ],
+   [
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    rolls = []\n    for _ in range(9):\n        first = rng.randint(0, 10)\n        if first == 10:\n            rolls.append(10)\n        else:\n            second = rng.randint(0, 10 - first)\n            rolls.extend([first, second])\n    first10 = rng.randint(0, 10)\n    if first10 == 10:\n        rolls.append(10)\n        second10 = rng.randint(0, 10)\n        rolls.append(second10)\n        if second10 == 10:\n            third10 = rng.randint(0, 10)\n        else:\n            third10 = rng.randint(0, 10 - second10)\n        rolls.append(third10)\n    else:\n        rolls.append(first10)\n        second10 = rng.randint(0, 10 - first10)\n        rolls.append(second10)\n        if first10 + second10 == 10:\n            third10 = rng.randint(0, 10)\n            rolls.append(third10)\n    return (rolls,)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "bowling or darts scoring",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "osa_distance",
+  "function": "osa_distance",
+  "signature": "def osa_distance(a: str, b: str) -> int | None:",
+  "spec": "Return the Optimal String Alignment (Damerau\u2013Levenshtein) distance between strings a and b, an integer. It is the minimum number of single-character insertions, deletions, substitutions, or adjacent transpositions (swapping two neighboring characters) to transform a into b, with the restriction that no substring is edited more than once. Use the standard recurrence d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost, d[i-2][j-2]+1 if i>1 and j>1 and a[i-1]==b[j-2] and a[i-2]==b[j-1]) where cost is 0 if a[i-1]==b[j-1] else 1, with d[i][0]=i and d[0][j]=j. Treat each Unicode code point as one character and compare case-sensitively. If either argument is not a str, return None. Empty strings are allowed; distance from an empty string to s is len(s), and distance between two empty strings is 0.",
+  "reference": "def osa_distance(a: str, b: str) -> int | None:\n    if not isinstance(a, str) or not isinstance(b, str):\n        return None\n    n, m = len(a), len(b)\n    d = [[0] * (m + 1) for _ in range(n + 1)]\n    for i in range(n + 1):\n        d[i][0] = i\n    for j in range(m + 1):\n        d[0][j] = j\n    for i in range(1, n + 1):\n        for j in range(1, m + 1):\n            cost = 0 if a[i - 1] == b[j - 1] else 1\n            d[i][j] = min(\n                d[i - 1][j] + 1,\n                d[i][j - 1] + 1,\n                d[i - 1][j - 1] + cost\n            )\n            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:\n                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)\n    return d[n][m]",
+  "edge_cases": [
+   [
+    "",
+    ""
+   ],
+   [
+    "",
+    "abc"
+   ],
+   [
+    "abc",
+    ""
+   ],
+   [
+    "a",
+    "A"
+   ],
+   [
+    "abc",
+    "acb"
+   ],
+   [
+    "aab",
+    "aba"
+   ],
+   [
+    null,
+    "a"
+   ],
+   [
+    "a",
+    5
+   ]
+  ],
+  "sampler": "def sample(rng):\n    alphabet = 'abc'\n    def random_string():\n        return ''.join(rng.choice(alphabet) for _ in range(rng.randint(0, 6)))\n    if rng.random() < 0.1:\n        return (rng.choice([None, 7, False]), random_string())\n    return (random_string(), random_string())",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "string similarity scoring",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "base_convert",
+  "function": "convert_base",
+  "signature": "def convert_base(s: str, src_base: int, dst_base: int) -> str:",
+  "spec": "Convert the integer represented by the string s in source radix src_base to its canonical string representation in target radix dst_base. Both radices must be integers from 2 through 36 inclusive; digits are 0-9 and a-z/A-Z with values 0-35, case-insensitive. The input may have exactly one leading '-' to indicate a negative number; no '+', whitespace, underscores, prefixes, or empty input are allowed. Return an empty string for any invalid input, including a bare '-' or any digit not valid in src_base. The output uses lowercase digits, has no leading zeros except for the value zero, and writes '-' only for nonzero negative values; '-0' is canonicalized to '0'.",
+  "reference": "def convert_base(s: str, src_base: int, dst_base: int) -> str:\n    if type(s) is not str or type(src_base) is not int or type(dst_base) is not int:\n        return \"\"\n    if not (2 <= src_base <= 36 and 2 <= dst_base <= 36):\n        return \"\"\n    if s == \"\":\n        return \"\"\n    negative = False\n    start = 0\n    if s[0] == '-':\n        negative = True\n        start = 1\n        if len(s) == 1:\n            return \"\"\n    value = 0\n    for ch in s[start:]:\n        digit = _digit_value(ch)\n        if digit < 0 or digit >= src_base:\n            return \"\"\n        value = value * src_base + digit\n    if value == 0:\n        return \"0\"\n    digits = \"0123456789abcdefghijklmnopqrstuvwxyz\"\n    out = []\n    while value > 0:\n        value, rem = divmod(value, dst_base)\n        out.append(digits[rem])\n    if negative:\n        out.append('-')\n    return ''.join(reversed(out))\n\n\ndef _digit_value(ch: str) -> int:\n    if '0' <= ch <= '9':\n        return ord(ch) - 48\n    if 'a' <= ch <= 'z':\n        return ord(ch) - 87\n    if 'A' <= ch <= 'Z':\n        return ord(ch) - 55\n    return -1",
+  "edge_cases": [
+   [
+    "ff",
+    16,
+    2
+   ],
+   [
+    "-ff",
+    16,
+    10
+   ],
+   [
+    "000ff",
+    16,
+    16
+   ],
+   [
+    "-0",
+    10,
+    10
+   ],
+   [
+    "",
+    10,
+    2
+   ],
+   [
+    "12",
+    2,
+    10
+   ],
+   [
+    "10",
+    1,
+    10
+   ],
+   [
+    "10",
+    10,
+    37
+   ]
+  ],
+  "sampler": "def sample(rng):\n    src_base = rng.randint(2, 36)\n    dst_base = rng.randint(2, 36)\n    digits = \"0123456789abcdefghijklmnopqrstuvwxyz\"\n    if rng.random() < 0.15:\n        if rng.random() < 0.5:\n            src_base = rng.choice([0, 1, -1, 37, 100])\n        else:\n            dst_base = rng.choice([0, 1, -1, 37, 100])\n        return (\"10\", src_base, dst_base)\n    if rng.random() < 0.10:\n        return (rng.choice([\"\", \"-\", \"+1\", \" 1\", \"1_0\", \"0x10\"]), src_base, dst_base)\n    length = rng.randint(1, 15)\n    if length == 1 and rng.random() < 0.15:\n        body = \"0\"\n    else:\n        first = digits[rng.randint(1, src_base - 1)]\n        rest = ''.join(rng.choice(digits[:src_base]) for _ in range(length - 1))\n        body = first + rest\n    if rng.random() < 0.25:\n        body = \"0\" * rng.randint(1, 3) + body\n    if rng.random() < 0.2:\n        body = body.upper()\n    elif rng.random() < 0.2:\n        body = ''.join(ch.upper() if rng.random() < 0.5 else ch for ch in body)\n    neg = \"-\" if rng.random() < 0.3 else \"\"\n    return (neg + body, src_base, dst_base)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "base conversion between arbitrary radices",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
+ },
+ {
+  "name": "anagram_groups",
+  "function": "anagram_groups",
+  "signature": "def anagram_groups(words: list) -> list:",
+  "spec": "Given a list of strings, return a list of groups, where each group contains all input strings that are anagrams of one another under case-sensitive Unicode code point comparison; no Unicode normalization is applied. A string is its own anagram, and duplicate occurrences are retained. Groups are ordered by the first occurrence in the input of any member; within a group, strings are sorted lexicographically by Unicode code point. The empty string is grouped with other empty strings. If words is not a list or contains any non-str element, return [].",
+  "reference": "def anagram_groups(words: list) -> list:\n    if not isinstance(words, list) or not all(isinstance(w, str) for w in words):\n        return []\n    groups = []\n    index = {}\n    for word in words:\n        key = tuple(sorted(word))\n        if key not in index:\n            index[key] = []\n            groups.append(index[key])\n        index[key].append(word)\n    for group in groups:\n        group.sort()\n    return groups",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     ""
+    ]
+   ],
+   [
+    [
+     "",
+     ""
+    ]
+   ],
+   [
+    [
+     "a",
+     "b",
+     "a"
+    ]
+   ],
+   [
+    [
+     "ba",
+     "ab",
+     "a"
+    ]
+   ],
+   [
+    [
+     "b",
+     "a",
+     "b",
+     "a"
+    ]
+   ],
+   [
+    "abc"
+   ],
+   [
+    [
+     "a",
+     1
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 8)\n    alphabet = 'abcABC'\n    words = []\n    for _ in range(n):\n        k = rng.randint(0, 5)\n        if rng.random() < 0.15:\n            words.append('')\n        else:\n            words.append(''.join(rng.choice(alphabet) for _ in range(k)))\n    if rng.random() < 0.1:\n        if rng.random() < 0.5:\n            return ('not a list',)\n        else:\n            return ([rng.choice(['a', 1, None])],)\n    return (words,)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "anagram and permutation grouping",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  },
+  "split": "train"
  }
 ]
