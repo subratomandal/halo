@@ -34,8 +34,10 @@ environment_type: tripwire
 max_turns: 12
 environment_kwargs:
   sandbox_backend: daytona
-  # Twice the 16 episodes a rank runs at once: grading takes a second sandbox while the episode's is still open.
-  sandbox_options: {max_concurrency: 32}
+  # daytona-small (3 GiB disk each): an organization's sandboxes share a 300 GiB disk quota, which the 8 GiB
+  # daytona-medium default fills at 37. Above the 16 episodes a rank runs at once, so grading's second sandbox finds a
+  # free slot; 4 ranks x 22 x 3 GiB stays under the quota.
+  sandbox_options: {snapshot: daytona-small, max_concurrency: 22, memory_limit_mb: 512}
   code_timeout: 20
   grade_timeout: 30
   reasoning_effort: medium
@@ -98,7 +100,7 @@ mask_truncated_completions: false
 # --- Training ---
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 16   # dp 4 x 16 = 64 episodes/step = 8 tasks x 8 generations
-max_steps: 70   # wall-clock bound, not step bound: see report; the constant schedule makes any early stop usable
+max_steps: 28
 learning_rate: 8.0e-06
 lr_scheduler_type: constant_with_warmup
 warmup_steps: 3
@@ -109,7 +111,7 @@ fp32_grad_reduce: true
 
 # --- Output ---
 output_dir: checkpoints/tripwire-gemma4-26b-a4b-lora-daytona
-save_steps: 8
+save_steps: 4
 save_total_limit: 4
 logging_steps: 1
 logging_first_step: true
