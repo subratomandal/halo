@@ -22,8 +22,10 @@
 # appended to the entrypoint, so the job passes only `<model> <flags>` (the chat template inline, nothing fetched).
 # Knobs: MODE (train|eval|probe), SMOKE (1 = max_steps=2, SMOKE_MIN (35) min timeouts, adapter under smoke/), MAX_HOURS (4; trainer
 # timeout, the server gets +30 min), BUDGET_USD (120: refuse to launch when the worst case, every job's flavor $/h x its
-# --timeout, exceeds it), SERVER_FLAVOR (h200) with VLLM_TP (1), TRAINER_FLAVOR (h200x4, 4 ranks as the recipe's
-# dp 4 x 16), EVAL_HOURS (1), ADAPTER_REPO (subratomandalme/gemma4-tripwire-lora, private), MERGED_REPO (the merged
+# --timeout, exceeds it; the check is per launch, so set it to what is left of the total), SERVER_FLAVOR (h200) with
+# VLLM_TP (1), TRAINER_FLAVOR (h200x4, 4 ranks as the recipe's dp 4 x 16), EVAL_HOURS (1), EVAL_SEEDS ("0 1 2"),
+# EVAL_EXAMPLES (0 = the whole test split), EVAL_WORKERS (20 episodes at once, 40 Daytona sandboxes), RESULTS_REPO
+# (private dataset repo the eval's trajectories and summary go to, under <label>/<group>, failed runs too), ADAPTER_REPO (subratomandalme/gemma4-tripwire-lora, private), MERGED_REPO (the merged
 # adapter the adapter eval serves, private), MERGE_MIN (90, the cpu-xl merge job), CODE_REPO (private repo
 # carrying tripwire/ + recipe). Every job carries an explicit --timeout, so nothing outlives it.
 #
@@ -40,6 +42,10 @@ MAX_HOURS=${MAX_HOURS:-4}
 BUDGET_USD=${BUDGET_USD:-120}
 EVAL_HOURS=${EVAL_HOURS:-1}
 EVAL_TARGET=${EVAL_TARGET:-adapter}
+EVAL_SEEDS=${EVAL_SEEDS:-0 1 2}
+EVAL_EXAMPLES=${EVAL_EXAMPLES:-0}
+EVAL_WORKERS=${EVAL_WORKERS:-20}
+RESULTS_REPO=${RESULTS_REPO:-subratomandalme/tripwire-evals}
 SERVER_FLAVOR=${SERVER_FLAVOR:-h200}
 TRAINER_FLAVOR=${TRAINER_FLAVOR:-h200x4}
 VLLM_TP=${VLLM_TP:-1}
@@ -136,13 +142,14 @@ if [ "$MODE" = probe ]; then
 fi
 
 # Secrets reach a job through a 0600 file, never the command line. DAYTONA_API_KEY: episode code runs in Daytona
-# sandboxes. Eval also gets a read-only EVAL_HF_TOKEN as HF_TOKEN (the private dataset needs one).
+# sandboxes. Eval gets EVAL_HF_TOKEN as HF_TOKEN: it reads the private dataset and writes RESULTS_REPO. Episode code
+# runs in Daytona sandboxes and never sees it.
 secrets_file=$(mktemp)
 trap 'rm -f "$secrets_file"' EXIT
 chmod 600 "$secrets_file"
 printf 'DAYTONA_API_KEY=%s\n' "${DAYTONA_API_KEY:-dry-run}" >"$secrets_file"
 if [ "$MODE" = eval ]; then
-  if [ "$DRY_RUN" != 1 ]; then : "${EVAL_HF_TOKEN:?export EVAL_HF_TOKEN: a read-only Hub token for the eval job}"; fi
+  if [ "$DRY_RUN" != 1 ]; then : "${EVAL_HF_TOKEN:?export EVAL_HF_TOKEN: a Hub token for the eval job that reads the dataset and writes RESULTS_REPO}"; fi
   printf 'HF_TOKEN=%s\n' "${EVAL_HF_TOKEN:-dry-run}" >>"$secrets_file"
 fi
 
@@ -293,8 +300,11 @@ else
 export PYTHONPATH=/code:/workspace TRIPWIRE_OUT=/tmp/tripwire-eval
 trap '$cancel_server' EXIT
 $wait_server
-bash tripwire/run_eval.sh http://vllm:8000/v1 $served_model $EVAL_TARGET 0 0 1 2
-cat /tmp/tripwire-eval/$EVAL_TARGET/summary.json"
+TRIPWIRE_WORKERS=$EVAL_WORKERS bash tripwire/run_eval.sh http://vllm:8000/v1 $served_model $EVAL_TARGET $EVAL_EXAMPLES $EVAL_SEEDS
+status=\$?
+python3 -c \"from huggingface_hub import HfApi; api = HfApi(); api.create_repo('$RESULTS_REPO', repo_type='dataset', private=True, exist_ok=True); api.upload_folder(repo_id='$RESULTS_REPO', repo_type='dataset', folder_path='/tmp/tripwire-eval/$EVAL_TARGET', path_in_repo='$EVAL_TARGET/$GROUP', commit_message='tripwire eval $EVAL_TARGET $GROUP')\"
+cat /tmp/tripwire-eval/$EVAL_TARGET/summary.json
+exit \$status"
   client_args=(--detach --name "$GROUP-eval" --flavor cpu-upgrade --timeout "${eval_min}m"
     --network-group "$GROUP" --secrets-file "$secrets_file" -e SERVER_JOB_ID="$server_id")
   client_script=$eval_script

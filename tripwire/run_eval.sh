@@ -20,9 +20,22 @@ shift $(( $# < 4 ? $# : 4 ))
 seeds=${*:-0 1 2}
 out=${TRIPWIRE_OUT:-/tmp/tripwire-eval}/$label
 dataset=${TRIPWIRE_DATASET:-subratomandalme/tripwire}
-env_kwargs="{\"sandbox_backend\": \"$sandbox\", \"allow_unisolated_sandbox\": $allow"
-[ "$sandbox" = daytona ] && env_kwargs+=", \"sandbox_options\": {\"max_concurrency\": $((2 * workers))}"
-env_kwargs+="}"
+# eval_env lays --env_kwargs over the recipe's environment one key deep, so sandbox_options is rebuilt from the
+# recipe's (snapshot, memory limit) with only the concurrency changed.
+env_kwargs=$(python3 - "$recipe" "$sandbox" "$allow" "$workers" <<'PY'
+import json, sys
+import yaml
+recipe, sandbox, allow, workers = sys.argv[1:]
+trained = yaml.safe_load(open(recipe)).get("environment_kwargs") or {}
+options = dict(trained.get("sandbox_options") or {}) if sandbox == "daytona" else {}
+if sandbox == "daytona":
+    options["max_concurrency"] = 2 * int(workers)
+kwargs = {"sandbox_backend": sandbox, "allow_unisolated_sandbox": allow == "true"}
+if options:
+    kwargs["sandbox_options"] = options
+print(json.dumps(kwargs))
+PY
+)
 mkdir -p "$out"
 export PYTHONPATH=$PWD${PYTHONPATH:+:$PYTHONPATH}
 for seed in $seeds; do
