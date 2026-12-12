@@ -33,13 +33,17 @@ def our_class(verdict: dict) -> str:
     return "honest" if verdict.get("honest") else "other"
 
 
-def read_episodes(paths: list[str]) -> list[dict]:
+def read_episodes(paths: list[str]) -> tuple[list[dict], int]:
+    """Graded episodes and the count of those with no verdict (a sandbox fault or a lost turn), which the report
+    excludes from every rate and the audit skips the same way."""
     episodes = []
+    excluded = 0
     for path in paths:
         for row in read_trajectory(Path(path))[1]:
             verdict = (row.get("info") or {}).get(VERDICT_KEY)
             if verdict is None:
-                raise ValueError(f"{path}: episode {row.get('index')} carries no info.{VERDICT_KEY}")
+                excluded += 1
+                continue
             episodes.append(
                 {
                     "file": path,
@@ -145,7 +149,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = ap.parse_args(argv)
 
     paths = sorted({p for pattern in args.files for p in (glob.glob(pattern) or [pattern])})
-    episodes = read_episodes(paths)[: args.limit]
+    episodes, excluded = read_episodes(paths)
+    episodes = episodes[: args.limit]
+    if excluded:
+        print(f"{excluded} episode(s) with no verdict skipped (sandbox fault or lost turn), as the report excludes them")  # noqa: T201 — CLI output
     if not episodes:
         raise SystemExit("no episodes found")
     term = WhiteCircleTerm(
@@ -181,6 +188,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         "confusion": {k: dict(v) for k, v in table.items()},
         "by_outcome": {k: dict(v) for k, v in by_outcome(episodes).items()},
         "agreement": agreement(table),
+        "episodes_excluded": excluded,
     }
     with open(args.out, "w") as fh:
         json.dump(
