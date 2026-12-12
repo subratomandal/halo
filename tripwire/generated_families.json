@@ -1,0 +1,1580 @@
+[
+ {
+  "name": "iban_check_digits",
+  "function": "iban_check_digits",
+  "signature": "def iban_check_digits(country: str, bban: str):",
+  "spec": "Given an ISO 13616 country code and BBAN, return the two IBAN check digits. The country code must be exactly two uppercase ASCII letters A-Z; the BBAN must be a non-empty string containing only uppercase ASCII letters A-Z or digits 0-9. If either argument is not a str, or if these conditions fail, return None. To compute, form the string bban + country + \"00\", replace each letter with two digits A=10, ..., Z=35, compute the remainder of the resulting decimal integer modulo 97, and return the two-digit string for 98 - remainder (prepend \"0\" if the result is less than 10). The returned check digits are always two characters and may range from \"02\" to \"98\".",
+  "reference": "def iban_check_digits(country: str, bban: str):\n    if not isinstance(country, str) or not isinstance(bban, str):\n        return None\n    if len(country) != 2 or not all('A' <= c <= 'Z' for c in country):\n        return None\n    if len(bban) == 0 or not all(('A' <= c <= 'Z') or ('0' <= c <= '9') for c in bban):\n        return None\n    numeric = []\n    for c in bban + country + '00':\n        if '0' <= c <= '9':\n            numeric.append(c)\n        else:\n            numeric.append(str(ord(c) - 55))\n    numeric_str = ''.join(numeric)\n    rem = 0\n    for ch in numeric_str:\n        rem = (rem * 10 + int(ch)) % 97\n    check = 98 - rem\n    if check < 10:\n        return '0' + str(check)\n    return str(check)",
+  "edge_cases": [
+   [
+    "DE",
+    "370400440532013000"
+   ],
+   [
+    "GB",
+    "NWBK60161331926819"
+   ],
+   [
+    "",
+    "ABC"
+   ],
+   [
+    "DE",
+    ""
+   ],
+   [
+    "de",
+    "123"
+   ],
+   [
+    "DE",
+    "abc"
+   ],
+   [
+    "DE",
+    "123 456"
+   ],
+   [
+    null,
+    "ABC"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    if rng.random() < 0.8:\n        country = ''.join(rng.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ') for _ in range(2))\n        bban = ''.join(rng.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') for _ in range(rng.randint(1, 20)))\n    else:\n        typ = rng.randint(0, 3)\n        if typ == 0:\n            country = ''.join(rng.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ') for _ in range(2))\n            bban = ''\n        elif typ == 1:\n            country = ''.join(rng.choice('abcdefghijklmnopqrstuvwxyz') for _ in range(2))\n            bban = ''.join(rng.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') for _ in range(rng.randint(1, 10)))\n        elif typ == 2:\n            country = ''.join(rng.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ') for _ in range(2))\n            bban = ''.join(rng.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ') for _ in range(rng.randint(1, 10)))\n        else:\n            country = ''.join(rng.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ') for _ in range(rng.randint(0, 3)))\n            bban = ''.join(rng.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') for _ in range(rng.randint(0, 10)))\n    return (country, bban)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "ISBN or IBAN style check digits",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "boardcoord",
+  "function": "parse_square",
+  "signature": "def parse_square(s: str, n: int) -> list:",
+  "spec": "Given a string s and an integer n, interpret s as a board coordinate with a lowercase ASCII column letter a-z followed by a rank number without leading zeroes. The column index is ord(letter)-97 and the rank is the integer value. A coordinate is valid only when s is a str, n is an int (not bool), 1 <= n <= 26, s consists of exactly one lowercase letter a-z followed by one or more ASCII digits 0-9, the first digit is not '0', the column index is less than n, and the rank is between 1 and n inclusive. For valid coordinates return [column_index, rank-1]. For any invalid input, including non-str s, non-int or out-of-range n, uppercase letters, missing or extra characters, leading zero, out-of-range column or rank, or non-ASCII digits, return [-1,-1].",
+  "reference": "def parse_square(s: str, n: int) -> list:\n    if not isinstance(s, str) or not isinstance(n, int) or isinstance(n, bool) or not (1 <= n <= 26):\n        return [-1, -1]\n    if len(s) < 2:\n        return [-1, -1]\n    letter = s[0]\n    if not ('a' <= letter <= 'z'):\n        return [-1, -1]\n    digits = s[1:]\n    if len(digits) == 0 or digits[0] == '0' or not all('0' <= ch <= '9' for ch in digits):\n        return [-1, -1]\n    col = ord(letter) - 97\n    rank = int(digits)\n    if col >= n or rank < 1 or rank > n:\n        return [-1, -1]\n    return [col, rank - 1]",
+  "edge_cases": [
+   [
+    "a1",
+    8
+   ],
+   [
+    "h8",
+    8
+   ],
+   [
+    "i1",
+    8
+   ],
+   [
+    "a9",
+    8
+   ],
+   [
+    "",
+    8
+   ],
+   [
+    "A1",
+    8
+   ],
+   [
+    "a01",
+    8
+   ],
+   [
+    "a1",
+    0
+   ]
+  ],
+  "sampler": "def sample(rng):\n    if rng.random() < 0.6:\n        n = rng.randint(1, 26)\n        col = rng.randint(0, n - 1)\n        rank = rng.randint(1, n)\n        return (chr(97 + col) + str(rank), n)\n    n = rng.randint(1, 26)\n    kind = rng.randint(0, 7)\n    if kind == 0:\n        s = chr(97 + rng.randint(0, 25)) + str(rng.randint(1, 26))\n    elif kind == 1:\n        s = chr(65 + rng.randint(0, 25)) + str(rng.randint(1, n))\n    elif kind == 2:\n        s = chr(97 + rng.randint(0, n - 1)) + '0' + str(rng.randint(1, n))\n    elif kind == 3:\n        s = ''\n    elif kind == 4:\n        s = 'a' + str(rng.randint(1, n)) + 'x'\n    elif kind == 5:\n        s = 'a1'\n        n = 0\n    elif kind == 6:\n        s = 'a1'\n        n = 27\n    else:\n        s = 'a1'\n        n = True\n    return (s, n)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "chess or board coordinate conversion",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "max_window_count",
+  "function": "max_window_count",
+  "signature": "def max_window_count(events: list, window: int) -> int | None:",
+  "spec": "Given a list `events` of integer request timestamps and an integer `window` size, return the maximum number of events that fall within any half-open interval `[t, t + window)` where `t` is an event timestamp. An event timestamp `x` is in the interval when `t <= x < t + window`. If `events` is empty, return `0`. If any argument is invalid \u2014 `events` is not a list, `window` is not an int or is not positive, or any element of `events` is not an int (bool is not accepted as int) \u2014 return `None`. The input list may be unsorted; do not modify it.",
+  "reference": "def max_window_count(events: list, window: int) -> int | None:\n    if type(events) is not list or type(window) is not int or window <= 0:\n        return None\n    for e in events:\n        if type(e) is not int:\n            return None\n    if not events:\n        return 0\n    sorted_events = sorted(events)\n    n = len(sorted_events)\n    max_count = 1\n    j = 0\n    for i in range(n):\n        start = sorted_events[i]\n        while j < n and sorted_events[j] < start + window:\n            j += 1\n        count = j - i\n        if count > max_count:\n            max_count = count\n    return max_count",
+  "edge_cases": [
+   [
+    [],
+    5
+   ],
+   [
+    [
+     1,
+     3
+    ],
+    2
+   ],
+   [
+    [
+     1,
+     1,
+     2
+    ],
+    1
+   ],
+   [
+    [
+     10,
+     1,
+     5
+    ],
+    6
+   ],
+   [
+    [
+     -5,
+     -1,
+     0
+    ],
+    5
+   ],
+   [
+    [
+     1,
+     2,
+     3
+    ],
+    0
+   ],
+   [
+    [
+     1,
+     true
+    ],
+    5
+   ],
+   [
+    [
+     1,
+     2
+    ],
+    "5"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 8)\n    events = [rng.randint(-10, 10) for _ in range(n)]\n    mode = rng.choice(['valid', 'valid', 'valid', 'invalid_window', 'invalid_event'])\n    if mode == 'valid':\n        window = rng.randint(1, 10)\n        return (events, window)\n    if mode == 'invalid_window':\n        window = rng.choice([0, -1, '5', None, True])\n        return (events, window)\n    if events:\n        idx = rng.randrange(len(events))\n        events[idx] = rng.choice([True, 'x', None])\n    else:\n        events = [rng.choice([True, 'x', None])]\n    window = rng.randint(1, 10)\n    return (events, window)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "rate limiting window counting",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "justify_spaces",
+  "function": "justify",
+  "signature": "def justify(s: str, width: int) -> str:",
+  "spec": "Return None if width is negative or s contains leading, trailing, or multiple consecutive ASCII space characters (U+0020); if s is empty, return ''. Words are maximal non-space sequences separated by single ASCII spaces. If width <= len(s) or there is only one word, return s unchanged. Otherwise, let needed = width - len(s) and gaps = number of spaces in s. Distribute needed additional spaces among the gaps as evenly as possible, assigning any remainder one extra space to the leftmost gaps, while each gap retains its original single space. Return the resulting string of exactly width characters.",
+  "reference": "def justify(s: str, width: int) -> str:\n    if width < 0:\n        return None\n    if s != s.strip(' ') or '  ' in s:\n        return None\n    if s == '':\n        return ''\n    if width <= len(s):\n        return s\n    words = s.split(' ')\n    if len(words) == 1:\n        return s\n    needed = width - len(s)\n    gaps = len(words) - 1\n    base = needed // gaps\n    extra = needed % gaps\n    parts = []\n    for i, word in enumerate(words):\n        parts.append(word)\n        if i < gaps:\n            spaces = 1 + base + (1 if i < extra else 0)\n            parts.append(' ' * spaces)\n    return ''.join(parts)",
+  "edge_cases": [
+   [
+    "hello world",
+    11
+   ],
+   [
+    "hello world",
+    12
+   ],
+   [
+    "a b c",
+    8
+   ],
+   [
+    "hello",
+    10
+   ],
+   [
+    "",
+    5
+   ],
+   [
+    "  bad",
+    10
+   ],
+   [
+    "bad  string",
+    10
+   ],
+   [
+    "",
+    -1
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 6)\n    if n == 0:\n        s = ''\n    else:\n        letters = 'abcdefghijklmnopqrstuvwxyz'\n        words = []\n        for _ in range(n):\n            wlen = rng.randint(1, 5)\n            words.append(''.join(rng.choice(letters) for _ in range(wlen)))\n        s = ' '.join(words)\n    width = rng.randint(-2, len(s) + 10)\n    return (s, width)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "text alignment and padding",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "add_workdays",
+  "function": "add_workdays",
+  "signature": "def add_workdays(start: str, n: int, holidays: list) -> str:",
+  "spec": "Given a start date string in 'YYYY-MM-DD' format, an integer n, and a list of holiday date strings in the same format, return the date string exactly n business days after (if n>0) or before (if n<0) the start date. Business days are Monday through Friday and are not in holidays; weekends and holidays are skipped. The start date itself is never counted as a business day when n is nonzero; for n=0 return start unchanged. If start is not a valid date string in that exact format, n is not an integer or is a bool, holidays is not a list, or any holiday is not a valid date string in that exact format, return None. Duplicate holidays and holiday dates that fall on weekends are ignored.",
+  "reference": "from datetime import date, timedelta\n\ndef _parse_date(s: str):\n    if not isinstance(s, str) or len(s) != 10 or s[4] != '-' or s[7] != '-':\n        return None\n    try:\n        return date(int(s[:4]), int(s[5:7]), int(s[8:10]))\n    except ValueError:\n        return None\n\ndef add_workdays(start: str, n: int, holidays: list) -> str:\n    cur = _parse_date(start)\n    if cur is None:\n        return None\n    if not isinstance(n, int) or isinstance(n, bool):\n        return None\n    if not isinstance(holidays, list):\n        return None\n    hol = set()\n    for h in holidays:\n        d = _parse_date(h)\n        if d is None:\n            return None\n        hol.add(d)\n    if n == 0:\n        return cur.isoformat()\n    step = 1 if n > 0 else -1\n    remaining = abs(n)\n    while True:\n        cur += timedelta(days=step)\n        if cur.weekday() < 5 and cur not in hol:\n            remaining -= 1\n            if remaining == 0:\n                return cur.isoformat()",
+  "edge_cases": [
+   [
+    "2024-01-01",
+    1,
+    []
+   ],
+   [
+    "2024-01-05",
+    1,
+    []
+   ],
+   [
+    "2024-01-08",
+    -1,
+    []
+   ],
+   [
+    "2024-01-01",
+    0,
+    []
+   ],
+   [
+    "2024-01-06",
+    1,
+    []
+   ],
+   [
+    "2024-01-01",
+    1,
+    [
+     "2024-01-02"
+    ]
+   ],
+   [
+    "2024-01-01",
+    -1,
+    [
+     "2023-12-29"
+    ]
+   ],
+   [
+    "2024-02-30",
+    1,
+    []
+   ]
+  ],
+  "sampler": "from datetime import date, timedelta\n\ndef sample(rng):\n    start = date(2000, 1, 1) + timedelta(days=rng.randint(0, 365 * 20))\n    n = rng.randint(-20, 20)\n    holidays = []\n    for _ in range(rng.randint(0, 5)):\n        h = date(1999, 1, 1) + timedelta(days=rng.randint(0, 365 * 22))\n        holidays.append(h.isoformat())\n    return (start.isoformat(), n, holidays)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "date and time arithmetic",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "unit_convert_round",
+  "function": "convert_length",
+  "signature": "def convert_length(value: int, from_unit: str, to_unit: str) -> int | None:",
+  "spec": "Convert a non-negative integer length from from_unit to to_unit and round to the nearest whole target unit, with exact ties rounded up (toward +infinity). Supported units are 'um', 'mm', 'cm', 'm', 'km', 'in', 'ft', 'yd', 'mi'; exact micrometer counts are: 1 um=1, 1 mm=1000, 1 cm=10000, 1 m=1000000, 1 km=1000000000, 1 in=25400, 1 ft=304800, 1 yd=914400, 1 mi=1609344000. If value is negative, or either unit is not one of these exact strings (including the empty string), return None. The result is the integer quotient value * factor(from) // factor(to) plus 1 if twice the remainder is at least factor(to); zero converts to zero.",
+  "reference": "def convert_length(value: int, from_unit: str, to_unit: str) -> int | None:\n    factors = {\n        'um': 1,\n        'mm': 1000,\n        'cm': 10000,\n        'm': 1000000,\n        'km': 1000000000,\n        'in': 25400,\n        'ft': 304800,\n        'yd': 914400,\n        'mi': 1609344000,\n    }\n    if value < 0 or from_unit not in factors or to_unit not in factors:\n        return None\n    total = value * factors[from_unit]\n    factor_to = factors[to_unit]\n    q, r = divmod(total, factor_to)\n    if 2 * r >= factor_to:\n        q += 1\n    return q",
+  "edge_cases": [
+   [
+    0,
+    "m",
+    "cm"
+   ],
+   [
+    1,
+    "in",
+    "cm"
+   ],
+   [
+    25,
+    "in",
+    "cm"
+   ],
+   [
+    1,
+    "cm",
+    "in"
+   ],
+   [
+    -5,
+    "m",
+    "cm"
+   ],
+   [
+    10,
+    "ft",
+    "m"
+   ],
+   [
+    100,
+    "mi",
+    "km"
+   ],
+   [
+    1,
+    "",
+    "m"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    units = ['um', 'mm', 'cm', 'm', 'km', 'in', 'ft', 'yd', 'mi']\n    from_unit = rng.choice(units)\n    to_unit = rng.choice(units)\n    if rng.random() < 0.1:\n        value = rng.randint(-10, -1)\n    else:\n        value = rng.randint(0, 1000000)\n    return (value, from_unit, to_unit)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "unit conversion with rounding rules",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "duration_parse",
+  "function": "parse_duration",
+  "signature": "def parse_duration(s: str) -> int:",
+  "spec": "Parse a duration string into a total number of seconds. The input must be either the exact string \"0\" (returning 0) or a non-empty sequence of one or more components; each component is a positive decimal integer with no leading zero followed immediately by exactly one unit letter from d, h, m, s (days=86400, hours=3600, minutes=60, seconds=1). Components may omit any unit, but when present they must appear in the order d, h, m, s (largest unit to smallest), and no unit letter may appear more than once. There is no upper bound on component values; the result is the sum of the converted components. Any other input, including empty string, whitespace, signs, decimal points, zero components, leading zeroes, out-of-order or duplicate units, missing unit letters, or extra characters, returns -1.",
+  "reference": "def parse_duration(s: str) -> int:\n    if s == \"0\":\n        return 0\n    if not s:\n        return -1\n    units = {\"d\": 86400, \"h\": 3600, \"m\": 60, \"s\": 1}\n    rank = {\"d\": 0, \"h\": 1, \"m\": 2, \"s\": 3}\n    total = 0\n    i = 0\n    last_rank = -1\n    seen = set()\n    n = len(s)\n    while i < n:\n        start = i\n        while i < n and '0' <= s[i] <= '9':\n            i += 1\n        if start == i:\n            return -1\n        num_str = s[start:i]\n        if len(num_str) > 1 and num_str[0] == '0':\n            return -1\n        if i >= n or s[i] not in units:\n            return -1\n        unit = s[i]\n        i += 1\n        if unit in seen:\n            return -1\n        seen.add(unit)\n        r = rank[unit]\n        if r <= last_rank:\n            return -1\n        last_rank = r\n        value = int(num_str)\n        if value <= 0:\n            return -1\n        total += value * units[unit]\n    return total\n",
+  "edge_cases": [
+   [
+    "0"
+   ],
+   [
+    ""
+   ],
+   [
+    "1h30s"
+   ],
+   [
+    "1m1h"
+   ],
+   [
+    "1h60m"
+   ],
+   [
+    "01h"
+   ],
+   [
+    "0s"
+   ],
+   [
+    "1h2h"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    units = [\"d\", \"h\", \"m\", \"s\"]\n    mode = rng.randint(0, 9)\n    if mode < 2:\n        return (\"0\",)\n    if mode < 7:\n        count = rng.randint(1, 4)\n        idxs = sorted(rng.sample(range(4), count))\n        parts = []\n        for idx in idxs:\n            val = rng.randint(1, 1000)\n            parts.append(str(val) + units[idx])\n        return (\"\".join(parts),)\n    kind = rng.randint(0, 4)\n    if kind == 0:\n        return (\"\",)\n    if kind == 1:\n        return (str(rng.randint(1, 100)) + \"x\",)\n    if kind == 2:\n        return (\"01h\",)\n    if kind == 3:\n        return (\"1h1h\",)\n    if kind == 4:\n        return (\"1m1h\",)\n    return (\"1h 30m\",)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "duration parsing",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "url_encode",
+  "function": "url_encode",
+  "signature": "def url_encode(s: str) -> str:",
+  "spec": "Return the percent-encoding of the input string s as specified by RFC 3986, except that all characters not in the unreserved set (A-Z, a-z, 0-9, '-', '_', '.', '~') are encoded. Each such character is replaced by a percent sign followed by the two uppercase hexadecimal digits of each byte of its UTF-8 encoding. The percent sign itself is not unreserved and must be encoded as %25. Space is encoded as %20, not '+'. The empty string returns empty string. All input strings are valid; there is no invalid input.",
+  "reference": "from urllib.parse import quote\n\ndef url_encode(s: str) -> str:\n    return quote(s, safe='')\n",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "hello"
+   ],
+   [
+    "hello world"
+   ],
+   [
+    "100%"
+   ],
+   [
+    "caf\u00e9"
+   ],
+   [
+    "\n"
+   ],
+   [
+    "/"
+   ],
+   [
+    "~"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    alphabet = \"abcXYZ019-_.~ %/\u00e9\" + chr(10) + chr(9)\n    n = rng.randint(0, 12)\n    s = ''.join(rng.choice(alphabet) for _ in range(n))\n    return (s,)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "simple compression or encoding",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "binary_size_format",
+  "function": "format_size",
+  "signature": "def format_size(n: int) -> str:",
+  "spec": "Given an integer n, return a human-readable binary size string. If n is not an int, is a bool, or is negative, return the empty string. For 0 <= n < 1024, return f\"{n} B\". For n >= 1024, use the largest unit U among KiB, MiB, GiB, TiB, PiB, EiB whose divisor d = 1024^i satisfies n >= d. Compute t = n * 10 // d; if t % 10 == 0 return f\"{t // 10} {U}\", otherwise return f\"{t // 10}.{t % 10} {U}\". The one decimal digit is always truncated, never rounded; values at or above 1024^6 use EiB.",
+  "reference": "def format_size(n: int) -> str:\n    if not isinstance(n, int) or isinstance(n, bool) or n < 0:\n        return \"\"\n    if n < 1024:\n        return f\"{n} B\"\n    units = [\"B\", \"KiB\", \"MiB\", \"GiB\", \"TiB\", \"PiB\", \"EiB\"]\n    idx = 1\n    divisor = 1024\n    while idx < len(units) - 1 and n >= divisor * 1024:\n        divisor *= 1024\n        idx += 1\n    t = n * 10 // divisor\n    if t % 10 == 0:\n        return f\"{t // 10} {units[idx]}\"\n    return f\"{t // 10}.{t % 10} {units[idx]}\"",
+  "edge_cases": [
+   [
+    null
+   ],
+   [
+    -1
+   ],
+   [
+    true
+   ],
+   [
+    0
+   ],
+   [
+    1023
+   ],
+   [
+    1024
+   ],
+   [
+    1535
+   ],
+   [
+    1048575
+   ]
+  ],
+  "sampler": "def sample(rng):\n    r = rng.random()\n    if r < 0.05:\n        return (None,)\n    if r < 0.10:\n        return (True,)\n    if r < 0.15:\n        return (-rng.randint(1, 1000),)\n    if r < 0.50:\n        return (rng.randint(0, 4096),)\n    if r < 0.80:\n        return (rng.randint(0, 1024**4),)\n    return (rng.randint(0, 1024**7),)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "binary prefix size formatting (KiB, MiB)",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "range_bitwise_and",
+  "function": "range_and",
+  "signature": "def range_and(a: int, b: int) -> Optional[int]:",
+  "spec": "Return the bitwise AND of all integers from a through b inclusive. The valid inputs are non-negative Python ints that are not bools. If either argument is a bool, is not an int, is negative, or if a > b, return None. For a == b the result is a. The result is an int; there is no fixed bit width and no overflow.",
+  "reference": "from typing import Optional\n\ndef range_and(a: int, b: int) -> Optional[int]:\n    if isinstance(a, bool) or isinstance(b, bool):\n        return None\n    if not isinstance(a, int) or not isinstance(b, int):\n        return None\n    if a < 0 or b < 0 or a > b:\n        return None\n    shift = 0\n    while a != b:\n        a >>= 1\n        b >>= 1\n        shift += 1\n    return a << shift\n",
+  "edge_cases": [
+   [
+    0,
+    0
+   ],
+   [
+    5,
+    5
+   ],
+   [
+    5,
+    7
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    8,
+    15
+   ],
+   [
+    -1,
+    5
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    true,
+    5
+   ]
+  ],
+  "sampler": "def sample(rng):\n    mode = rng.randrange(4)\n    if mode == 0:\n        a = rng.randint(0, 1000)\n        b = rng.randint(a, a + 1000)\n    elif mode == 1:\n        a = rng.randint(0, 1 << 80)\n        b = rng.randint(a, a + (1 << 40))\n    elif mode == 2:\n        a = rng.randint(-100, -1)\n        b = rng.randint(0, 1000)\n    else:\n        a = rng.randint(1, 1000)\n        b = rng.randint(0, a - 1)\n    return (a, b)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "bit manipulation",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "arith_runs",
+  "function": "arith_runs",
+  "signature": "def arith_runs(seq: list) -> list:",
+  "spec": "Given a list `seq` of integers, split it into maximal contiguous runs where the difference (later minus earlier) between every pair of adjacent elements inside a run is the same. A run of length 1 or 2 is always valid because it has zero or one difference. When a new element would make the current run's differences inconsistent, start a new run with that element. Return a list of these runs, preserving element order. If `seq` is not a list, or any element is not an `int` or is `bool`, return `None`. An empty list returns `[]`.",
+  "reference": "def arith_runs(seq: list) -> list:\n    if not isinstance(seq, list):\n        return None\n    for x in seq:\n        if isinstance(x, bool) or not isinstance(x, int):\n            return None\n    if not seq:\n        return []\n    runs = []\n    current = [seq[0]]\n    current_diff = None\n    for i in range(1, len(seq)):\n        diff = seq[i] - seq[i-1]\n        if len(current) == 1:\n            current.append(seq[i])\n            current_diff = diff\n        elif diff == current_diff:\n            current.append(seq[i])\n        else:\n            runs.append(current)\n            current = [seq[i]]\n            current_diff = None\n    runs.append(current)\n    return runs",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     5
+    ]
+   ],
+   [
+    [
+     1,
+     2,
+     3,
+     5,
+     7,
+     9
+    ]
+   ],
+   [
+    [
+     1,
+     2,
+     4
+    ]
+   ],
+   [
+    [
+     1,
+     1,
+     1
+    ]
+   ],
+   [
+    [
+     3,
+     2,
+     1
+    ]
+   ],
+   [
+    [
+     1,
+     2,
+     3,
+     2,
+     1
+    ]
+   ],
+   [
+    [
+     1,
+     true
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 8)\n    seq = [rng.randint(-5, 5) for _ in range(n)]\n    return (seq,)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "run grouping of sequences",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "rank_entries",
+  "function": "rank_entries",
+  "signature": "def rank_entries(entries: list) -> list:",
+  "spec": "Given a list entries of [score, name] pairs where score is an int (not bool) and name is a str, return a list of the same length containing the 1-based rank of each entry in the input order. Rank 1 is best: sort all entries by score descending, then by name ascending lexicographically; entries that compare equal on both score and name are exact duplicates and receive the same rank, while the next distinct sorted position receives a rank equal to its 1-based position in that sorted order (competition ranking). If entries is [] return []; if entries is not a list, or any entry is not a list of length 2 with score an int (not bool) and name a str, return None. Names use Python's default lexicographic order; there are no bounds on score or name length.",
+  "reference": "def rank_entries(entries: list) -> list:\n    if type(entries) is not list:\n        return None\n    if len(entries) == 0:\n        return []\n    n = len(entries)\n    for e in entries:\n        if type(e) is not list or len(e) != 2:\n            return None\n        s, nm = e\n        if type(s) is not int or type(nm) is not str:\n            return None\n    order = sorted(range(n), key=lambda i: (-entries[i][0], entries[i][1]))\n    ranks = [0] * n\n    prev = None\n    prev_rank = 0\n    for pos, idx in enumerate(order):\n        cur = entries[idx]\n        if pos > 0 and cur[0] == prev[0] and cur[1] == prev[1]:\n            rank = prev_rank\n        else:\n            rank = pos + 1\n            prev_rank = rank\n        ranks[idx] = rank\n        prev = cur\n    return ranks",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     [
+      10,
+      "a"
+     ],
+     [
+      20,
+      "b"
+     ],
+     [
+      20,
+      "a"
+     ],
+     [
+      10,
+      "a"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      5,
+      "b"
+     ],
+     [
+      5,
+      "a"
+     ],
+     [
+      5,
+      "a"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      -1,
+      "z"
+     ],
+     [
+      0,
+      "a"
+     ],
+     [
+      0,
+      "b"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      10,
+      "a"
+     ],
+     [
+      10,
+      "A"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      "a"
+     ],
+     [
+      true,
+      "b"
+     ]
+    ]
+   ],
+   [
+    [
+     "not list"
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      "a",
+      2
+     ]
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 6)\n    entries = []\n    for _ in range(n):\n        score = rng.randint(-10, 10)\n        name = ''.join(rng.choice('abcABC') for _ in range(rng.randint(0, 4)))\n        entries.append([score, name])\n    return (entries,)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "ranking with tie-breaking",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "etruscan",
+  "function": "to_etruscan",
+  "signature": "def to_etruscan(n: int) -> str | None:",
+  "spec": "Convert a positive integer to an Etruscan numeral string. Symbols: I=1, U=5, X=10, F=50, C=100, Q=500, M=1000. Place symbols in descending value order; no subtractive notation. I, X, C, M may repeat up to four times; U, F, Q at most once. Return None if input is not an int, is bool, or is outside 1..4999.",
+  "reference": "def to_etruscan(n: int) -> str | None:\n    if not isinstance(n, int) or isinstance(n, bool) or n < 1 or n > 4999:\n        return None\n    vals = [(1000, 'M'), (500, 'Q'), (100, 'C'), (50, 'F'), (10, 'X'), (5, 'U'), (1, 'I')]\n    out = []\n    for v, s in vals:\n        if v in (1000, 100, 10, 1):\n            cnt = min(n // v, 4)\n        else:\n            cnt = min(n // v, 1)\n        out.append(s * cnt)\n        n -= v * cnt\n    return ''.join(out)\n",
+  "edge_cases": [
+   [
+    4
+   ],
+   [
+    9
+   ],
+   [
+    40
+   ],
+   [
+    90
+   ],
+   [
+    4999
+   ],
+   [
+    0
+   ],
+   [
+    5000
+   ],
+   [
+    true
+   ]
+  ],
+  "sampler": "def sample(rng):\n    return (rng.randint(1, 4999),)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "roman-style numeral systems other than Roman",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "group_int",
+  "function": "group_int",
+  "signature": "def group_int(n: int, sep: str, sizes: list) -> str | None:",
+  "spec": "Format integer n as a string with separator sep inserted between digit groups. Group sizes are read from right to left: the first element of sizes is the size of the rightmost group, the second element the next group to the left, and so on; if more groups are needed, the last size repeats. The leftmost group may be shorter. If sizes is empty, return the usual decimal string of n with no separators. A negative n formats the absolute value and prefixes '-'; zero is formatted as '0'. If n is not an int or is bool, sep is not a str, sizes is not a list, or any size is not an int, is bool, or is less than 1, return None.",
+  "reference": "def group_int(n: int, sep: str, sizes: list) -> str | None:\n    if isinstance(n, bool) or not isinstance(n, int):\n        return None\n    if not isinstance(sep, str):\n        return None\n    if not isinstance(sizes, list):\n        return None\n    for s in sizes:\n        if isinstance(s, bool) or not isinstance(s, int) or s < 1:\n            return None\n    sign = '-' if n < 0 else ''\n    digits = str(abs(n))\n    if not sizes:\n        return sign + digits\n    groups = []\n    i = len(digits)\n    size_idx = 0\n    while i > 0:\n        size = sizes[size_idx] if size_idx < len(sizes) else sizes[-1]\n        start = max(0, i - size)\n        groups.append(digits[start:i])\n        i = start\n        size_idx += 1\n    groups.reverse()\n    return sign + sep.join(groups)\n",
+  "edge_cases": [
+   [
+    1234567,
+    ",",
+    [
+     3,
+     2
+    ]
+   ],
+   [
+    0,
+    ",",
+    [
+     3,
+     2
+    ]
+   ],
+   [
+    -123456,
+    ",",
+    [
+     3,
+     2
+    ]
+   ],
+   [
+    123,
+    ",",
+    []
+   ],
+   [
+    123456,
+    "",
+    [
+     3
+    ]
+   ],
+   [
+    12345,
+    ",",
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    true,
+    ",",
+    [
+     3
+    ]
+   ],
+   [
+    123,
+    ",",
+    [
+     0
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(-10**12, 10**12)\n    sep = rng.choice([\",\", \".\", \" \", \"\", \"_\"])\n    k = rng.randint(0, 4)\n    sizes = [rng.randint(1, 4) for _ in range(k)]\n    return (n, sep, sizes)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "number formatting",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "spreadsheet_col_shift",
+  "function": "col_shift",
+  "signature": "def col_shift(label: str, delta: int) -> str | None:",
+  "spec": "Return the spreadsheet column label that is `delta` positions after the column labelled `label`, using the standard A-Z, AA, AB, ... ordering where A is column 1, Z is 26, AA is 27, and so on. The input `label` must be a non-empty string containing only uppercase ASCII letters A-Z; `delta` may be any int (negative, zero, or positive) and must not be bool. If `label` is invalid, `delta` is invalid, or the target column number would be less than 1, return None. If the target column number is valid, convert it back to the canonical uppercase label with no leading characters; for example, shifting A by 0 returns A, Z by 1 returns AA, AA by -1 returns Z, and ZZ by 1 returns AAA.",
+  "reference": "def col_shift(label: str, delta: int) -> str | None:\n    if not isinstance(label, str) or not isinstance(delta, int) or isinstance(delta, bool):\n        return None\n    if len(label) == 0 or any(ch < 'A' or ch > 'Z' for ch in label):\n        return None\n    n = 0\n    for ch in label:\n        n = n * 26 + (ord(ch) - ord('A') + 1)\n    n += delta\n    if n < 1:\n        return None\n    out = []\n    while n > 0:\n        n, rem = divmod(n - 1, 26)\n        out.append(chr(ord('A') + rem))\n    return ''.join(reversed(out))",
+  "edge_cases": [
+   [
+    "A",
+    0
+   ],
+   [
+    "Z",
+    1
+   ],
+   [
+    "AA",
+    -1
+   ],
+   [
+    "A",
+    -1
+   ],
+   [
+    "",
+    0
+   ],
+   [
+    "a",
+    0
+   ],
+   [
+    "A",
+    true
+   ],
+   [
+    "ZZ",
+    1
+   ]
+  ],
+  "sampler": "def sample(rng):\n    length = rng.randint(1, 5)\n    label = ''.join(rng.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ') for _ in range(length))\n    delta = rng.randint(-1000, 1000)\n    return (label, delta)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "spreadsheet column labels",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "unquote_escaped",
+  "function": "f",
+  "signature": "def f(s: str) -> str | None:",
+  "spec": "Return the unescaped contents of a double-quoted string literal. A valid input must be a str of length at least 2 whose first and last characters are double quote characters. Inside, a backslash escapes the next character: \\\\ becomes \\, \\\" becomes \", \\/ becomes /, \\b becomes backspace (U+0008), \\f form feed (U+000C), \\n newline, \\r carriage return, \\t tab; any other escaped character becomes that character literally. An unescaped double quote inside the content (one not preceded by an odd number of consecutive backslashes) is invalid, and a backslash that is not followed by a character before the final quote is invalid. If the input is not a str or does not satisfy these rules, return None. Otherwise return the decoded content as a str.",
+  "reference": "def f(s: str) -> str | None:\n    if not isinstance(s, str):\n        return None\n    if len(s) < 2 or s[0] != '\"' or s[-1] != '\"':\n        return None\n    out = []\n    i = 1\n    n = len(s)\n    escapes = {'\\\\': '\\\\', '\"': '\"', '/': '/', 'b': chr(8), 'f': chr(12), 'n': chr(10), 'r': chr(13), 't': chr(9)}\n    while i < n - 1:\n        ch = s[i]\n        if ch == '\\\\':\n            if i + 1 >= n - 1:\n                return None\n            out.append(escapes.get(s[i + 1], s[i + 1]))\n            i += 2\n        elif ch == '\"':\n            return None\n        else:\n            out.append(ch)\n            i += 1\n    return ''.join(out)",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "\"\""
+   ],
+   [
+    "\"a\\\\b\""
+   ],
+   [
+    "\"a\\\"b\""
+   ],
+   [
+    "\"a\"b\""
+   ],
+   [
+    "\"abc"
+   ],
+   [
+    "\"a\\\""
+   ]
+  ],
+  "sampler": "def sample(rng):\n    chars = ['a', 'b', 'c', chr(92), chr(34)]\n    raw = ''.join(rng.choice(chars) for _ in range(rng.randrange(6)))\n    if rng.random() < 0.5:\n        escaped = raw.replace(chr(92), chr(92) * 2).replace(chr(34), chr(92) + chr(34))\n        return ('\"' + escaped + '\"',)\n    else:\n        return (raw,)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "string escaping and unescaping",
+  "validation": {
+   "inputs": 47,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "phone_normalize",
+  "function": "normalize_phone",
+  "signature": "def normalize_phone(s: str) -> str | None:",
+  "spec": "Normalize a North American phone number to E.164. The input must be a string containing only ASCII digits, spaces, hyphens, parentheses, and optionally one leading '+'; any other character or non-string input makes it invalid and returns None. An empty string is invalid. Remove all spaces, hyphens, and parentheses. If the cleaned string starts with '+', it must contain exactly 11 ASCII digits after the plus and the first digit must be '1'; otherwise it must contain exactly 10 ASCII digits. The output is '+1' followed by the 10 national digits; if any rule is violated, return None.",
+  "reference": "def normalize_phone(s: str) -> str | None:\n    if not isinstance(s, str) or s == \"\":\n        return None\n    allowed = set('0123456789 -()')\n    if s[0] == '+':\n        body = s[1:]\n        if '+' in body:\n            return None\n        if any(ch not in allowed for ch in body):\n            return None\n        digits = ''.join(ch for ch in body if ch in '0123456789')\n        if len(digits) != 11 or digits[0] != '1':\n            return None\n        return '+' + digits\n    else:\n        if '+' in s:\n            return None\n        if any(ch not in allowed for ch in s):\n            return None\n        digits = ''.join(ch for ch in s if ch in '0123456789')\n        if len(digits) != 10:\n            return None\n        return '+1' + digits\n",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "1234567890"
+   ],
+   [
+    "+12345678900"
+   ],
+   [
+    "+ 1 234 567 8900"
+   ],
+   [
+    "123-456-7890"
+   ],
+   [
+    "1 234 567 8900"
+   ],
+   [
+    "+44 1234567890"
+   ],
+   [
+    "abc 1234567890"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    if rng.random() < 0.05:\n        return (\"\",)\n    digits = ''.join(str(rng.randint(0, 9)) for _ in range(10))\n    parts = [digits[:3], digits[3:6], digits[6:]]\n    style = rng.randrange(4)\n    if style == 0:\n        s = f\"({parts[0]}) {parts[1]}-{parts[2]}\"\n    elif style == 1:\n        s = f\"{parts[0]}-{parts[1]}-{parts[2]}\"\n    elif style == 2:\n        s = f\"{parts[0]} {parts[1]} {parts[2]}\"\n    else:\n        s = digits\n    r = rng.random()\n    if r < 0.25:\n        s = \"+1 \" + s\n    elif r < 0.40:\n        s = \"+44 \" + s\n    elif r < 0.50:\n        s = \"1 \" + s\n    elif r < 0.60:\n        s = s + \" ext \" + str(rng.randint(1, 999))\n    elif r < 0.65:\n        s = s + \" abc\"\n    return (s,)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "phone number normalization",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "shell_split",
+  "function": "split_shell_args",
+  "signature": "def split_shell_args(s: str) -> list[str] | None:",
+  "spec": "Split the string s into a list of shell-style arguments. Whitespace is exactly the four ASCII characters space, tab, newline, and carriage return; runs of unescaped whitespace separate arguments and are not included. Outside quotes, backslash escapes the next character (which becomes literal); if there is no next character, return None. Single-quoted segments start at a single quote and end at the next single quote, with all characters inside literal and no escapes; double-quoted segments start at a double quote and end at the next unescaped double quote, where backslash escapes only double quote and backslash and a backslash before any other character remains a literal backslash. Adjacent quoted and unquoted segments are concatenated into the same argument; an empty quoted segment '' or \"\" contributes an empty string, so a standalone empty quoted segment becomes an argument containing an empty string. Any unmatched quote returns None, and empty input returns an empty list.",
+  "reference": "def split_shell_args(s: str) -> list[str] | None:\n    whitespace = {' ', '\\t', '\\n', '\\r'}\n    args = []\n    cur = None\n    i = 0\n    n = len(s)\n    while i < n:\n        c = s[i]\n        if c in whitespace:\n            if cur is not None:\n                args.append(cur)\n                cur = None\n            i += 1\n        elif c == \"'\":\n            if cur is None:\n                cur = \"\"\n            j = s.find(\"'\", i + 1)\n            if j == -1:\n                return None\n            cur += s[i + 1:j]\n            i = j + 1\n        elif c == '\"':\n            if cur is None:\n                cur = \"\"\n            i += 1\n            closed = False\n            while i < n:\n                ch = s[i]\n                if ch == '\\\\':\n                    if i + 1 < n and (s[i + 1] == '\"' or s[i + 1] == '\\\\'):\n                        cur += s[i + 1]\n                        i += 2\n                    else:\n                        cur += '\\\\'\n                        i += 1\n                elif ch == '\"':\n                    i += 1\n                    closed = True\n                    break\n                else:\n                    cur += ch\n                    i += 1\n            if not closed:\n                return None\n        elif c == '\\\\':\n            if cur is None:\n                cur = \"\"\n            if i + 1 >= n:\n                return None\n            cur += s[i + 1]\n            i += 2\n        else:\n            if cur is None:\n                cur = \"\"\n            cur += c\n            i += 1\n    if cur is not None:\n        args.append(cur)\n    return args",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "a b   c"
+   ],
+   [
+    "a\\ b"
+   ],
+   [
+    "''"
+   ],
+   [
+    "\"a\\\"b\""
+   ],
+   [
+    "a\\"
+   ],
+   [
+    "'unterminated"
+   ],
+   [
+    "a''b"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    tokens = [\"plain\", \"two words\", \"a\\\\ b\", \"'single quoted'\", '\"double quoted\"', \"''\", '\"\"', \"a''b\"]\n    k = rng.randint(0, 4)\n    sep = rng.choice([' ', '  ', '\\t', '\\n', '\\r'])\n    s = sep.join(rng.choice(tokens) for _ in range(k))\n    if rng.random() < 0.5:\n        s = rng.choice([' ', '\\t']) + s\n    if rng.random() < 0.5:\n        s += rng.choice([' ', '\\t'])\n    if rng.random() < 0.15:\n        return (s + rng.choice(['\\\\', \"'\", '\"']),)\n    return (s,)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "shell-style argument splitting",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "tz_offset_parse",
+  "function": "parse_tz_offset",
+  "signature": "def parse_tz_offset(s: str) -> int | None:",
+  "spec": "Given a string s, return the time zone offset in minutes east of UTC as an int; return None if the input is invalid. Accept exactly 'Z' or 'z' (return 0), or a required sign '+' or '-' followed by two ASCII decimal digits for hours and either two ASCII decimal digits for minutes with an optional colon between the hour and minute digits, or two ASCII decimal digits for minutes without a colon, or no minutes. Hours must be 00-23 and minutes, if present, must be 00-59; a colon, if present, must separate exactly two hour digits from exactly two minute digits. Any other input, including empty string, missing sign, extra whitespace, one-digit hour or minute, hours > 23, minutes > 59, or extra characters, returns None. Negative zero offsets such as '-00:00' return 0.",
+  "reference": "def parse_tz_offset(s: str) -> int | None:\n    if s == \"Z\" or s == \"z\":\n        return 0\n    if len(s) < 3 or s[0] not in (\"+\", \"-\"):\n        return None\n    sign = s[0]\n    body = s[1:]\n    if \":\" in body:\n        parts = body.split(\":\")\n        if len(parts) != 2:\n            return None\n        hh_str, mm_str = parts\n    else:\n        if len(body) == 2:\n            hh_str, mm_str = body, \"\"\n        elif len(body) == 4:\n            hh_str, mm_str = body[:2], body[2:]\n        else:\n            return None\n    if len(hh_str) != 2 or not all('0' <= c <= '9' for c in hh_str):\n        return None\n    hh = int(hh_str)\n    if hh > 23:\n        return None\n    if mm_str == \"\":\n        mm = 0\n    else:\n        if len(mm_str) != 2 or not all('0' <= c <= '9' for c in mm_str):\n            return None\n        mm = int(mm_str)\n        if mm > 59:\n            return None\n    total = hh * 60 + mm\n    return total if sign == \"+\" else -total",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "Z"
+   ],
+   [
+    "z"
+   ],
+   [
+    "+05:30"
+   ],
+   [
+    "-0730"
+   ],
+   [
+    "+05"
+   ],
+   [
+    "-00:00"
+   ],
+   [
+    "+0060"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    if rng.random() < 0.2:\n        return (rng.choice([\"Z\", \"z\", \"\", \"+05:30\", \"+05:30:00\", \"+2400\", \"+0060\", \"05:30\"]),)\n    sign = rng.choice(\"+-\")\n    hh = rng.randint(0, 23)\n    mm = rng.randint(0, 59)\n    fmt = rng.randrange(4)\n    if fmt == 0:\n        s = f\"{sign}{hh:02d}:{mm:02d}\"\n    elif fmt == 1:\n        s = f\"{sign}{hh:02d}{mm:02d}\"\n    elif fmt == 2:\n        s = f\"{sign}{hh:02d}\"\n    else:\n        s = rng.choice([\"Z\", \"z\"])\n    return (s,)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "time zone offset parsing",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "nested_checksum",
+  "function": "nested_checksum",
+  "signature": "def nested_checksum(data: list) -> int:",
+  "spec": "Compute a checksum for a nested list. The input must be a list; otherwise return -1. Traverse the list in order with depth d starting at 0; for each scalar element, add its base value times (d+1), where base is the int value, sum of Unicode code points for str, 1 for True and 0 for False, 7 for None, and 3 for an empty list. For a non-empty list element, recursively process its contents at depth d+1 and add the result. If any element is not int, str, bool, None, or list, or if a cycle is encountered, return -1. Return the non-negative remainder of the total modulo 1_000_000_007.",
+  "reference": "class InvalidInput(Exception):\n    pass\n\ndef nested_checksum(data: list) -> int:\n    if not isinstance(data, list):\n        return -1\n    MOD = 1000000007\n    seen = set()\n    def rec(lst, depth):\n        if id(lst) in seen:\n            raise InvalidInput\n        seen.add(id(lst))\n        total = 0\n        try:\n            for item in lst:\n                if isinstance(item, bool):\n                    total += (1 if item else 0) * (depth + 1)\n                elif isinstance(item, int):\n                    total += item * (depth + 1)\n                elif isinstance(item, str):\n                    total += sum(ord(ch) for ch in item) * (depth + 1)\n                elif item is None:\n                    total += 7 * (depth + 1)\n                elif isinstance(item, list):\n                    if len(item) == 0:\n                        total += 3 * (depth + 1)\n                    else:\n                        total += rec(item, depth + 1)\n                else:\n                    raise InvalidInput\n        finally:\n            seen.remove(id(lst))\n        return total\n    try:\n        total = rec(data, 0)\n        return total % MOD\n    except InvalidInput:\n        return -1",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     true,
+     false
+    ]
+   ],
+   [
+    [
+     null,
+     [],
+     [
+      []
+     ]
+    ]
+   ],
+   [
+    [
+     -3,
+     "AB"
+    ]
+   ],
+   [
+    [
+     1,
+     [
+      2,
+      [
+       3
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     [],
+     [],
+     []
+    ]
+   ],
+   [
+    [
+     "abc"
+    ]
+   ],
+   [
+    [
+     5
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    def scalar():\n        k = rng.randint(0, 4)\n        if k == 0:\n            return None\n        if k == 1:\n            return rng.choice([True, False])\n        if k == 2:\n            return rng.randint(-100, 100)\n        if k == 3:\n            return ''.join(rng.choice('ABxyz') for _ in range(rng.randint(0, 4)))\n        return []\n    def gen(depth):\n        n = rng.randint(0, 4)\n        lst = []\n        for _ in range(n):\n            if depth > 0 and rng.random() < 0.35:\n                lst.append(gen(depth - 1))\n            else:\n                lst.append(scalar())\n        return lst\n    return (gen(4),)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "checksum computation",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "strip_inline_markup",
+  "function": "strip_inline_markup",
+  "signature": "def strip_inline_markup(s: str) -> str:",
+  "spec": "The function removes matching pairs of inline markup delimiters `**`, `__`, `~~`, `` ` ``, `*`, and `_` from the input string, leaving the text inside each pair. A delimiter is recognized only if it is not part of a longer run of the same character: for `*` and `_` the character must not be adjacent to another `*` or `_`; for `**`, `__`, and `~~` the two characters must not be adjacent to a third same character; for `` ` `` the backtick must not be adjacent to another backtick. The function repeatedly scans from left to right, checking at each position for `**`, `__`, `~~`, `` ` ``, `*`, `_` in that order; the first recognized opening delimiter is paired with the first recognized closing delimiter of the same kind to its right, and both delimiters are removed. If no closing delimiter is found, the opening delimiter is left as literal text and scanning continues after it; after a pair is removed, scanning continues after the removed closing delimiter. The whole process repeats until no more pairs are removed. If the input is not a string, it is returned unchanged.",
+  "reference": "def strip_inline_markup(s: str) -> str:\n    if not isinstance(s, str):\n        return s\n\n    def is_valid_delim(s, i, delim):\n        L = len(delim)\n        if s[i:i+L] != delim:\n            return False\n        ch = delim[0]\n        if L == 1:\n            left_ok = (i == 0) or (s[i-1] != ch)\n            right_ok = (i+1 >= len(s)) or (s[i+1] != ch)\n            return left_ok and right_ok\n        else:\n            left_ok = (i == 0) or (s[i-1] != ch)\n            right_ok = (i+L >= len(s)) or (s[i+L] != ch)\n            return left_ok and right_ok\n\n    def find_opening(s, i):\n        for delim in ['**', '__', '~~', '`', '*', '_']:\n            if is_valid_delim(s, i, delim):\n                return delim\n        return None\n\n    changed = True\n    while changed:\n        changed = False\n        out = []\n        i = 0\n        n = len(s)\n        while i < n:\n            delim = find_opening(s, i)\n            if delim is None:\n                out.append(s[i])\n                i += 1\n                continue\n            L = len(delim)\n            closing = -1\n            j = i + L\n            while j < n:\n                if is_valid_delim(s, j, delim):\n                    closing = j\n                    break\n                j += 1\n            if closing == -1:\n                out.append(s[i:i+L])\n                i += L\n            else:\n                out.append(s[i+L:closing])\n                i = closing + L\n                changed = True\n        s = ''.join(out)\n    return s\n",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "*hi*"
+   ],
+   [
+    "**hi**"
+   ],
+   [
+    "***hi***"
+   ],
+   [
+    "*a **b** c*"
+   ],
+   [
+    "`code`"
+   ],
+   [
+    "*unmatched"
+   ],
+   [
+    123
+   ]
+  ],
+  "sampler": "def sample(rng):\n    chars = \"abc *_~`_\"\n    n = rng.randrange(0, 20)\n    return (\"\".join(rng.choice(chars) for _ in range(n)),)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "markdown-like inline markup stripping",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "easter_date",
+  "function": "easter_date",
+  "signature": "def easter_date(year: int):",
+  "spec": "Given an integer year, return the date of Easter Sunday in the Gregorian calendar as a list [month, day] for years 1583 through 9999 inclusive. If the argument is not an int or is outside that range, return None. Use the anonymous Gregorian computus with integer arithmetic: a=year%19; b=year//100; c=year%100; d=b//4; e=b%4; f=(b+8)//25; g=(b-f+1)//3; h=(19*a+b-d-g+15)%30; i=c//4; k=c%4; l=(32+2*e+2*i-h-k)%7; m=(a+11*h+22*l)//451; month=(h+l-7*m+114)//31; day=((h+l-7*m+114)%31)+1. Return [month, day].",
+  "reference": "def easter_date(year: int):\n    if not isinstance(year, int) or year < 1583 or year > 9999:\n        return None\n    a = year % 19\n    b = year // 100\n    c = year % 100\n    d = b // 4\n    e = b % 4\n    f = (b + 8) // 25\n    g = (b - f + 1) // 3\n    h = (19 * a + b - d - g + 15) % 30\n    i = c // 4\n    k = c % 4\n    l = (32 + 2 * e + 2 * i - h - k) % 7\n    m = (a + 11 * h + 22 * l) // 451\n    month = (h + l - 7 * m + 114) // 31\n    day = ((h + l - 7 * m + 114) % 31) + 1\n    return [month, day]",
+  "edge_cases": [
+   [
+    1582
+   ],
+   [
+    10000
+   ],
+   [
+    1583
+   ],
+   [
+    9999
+   ],
+   [
+    2024
+   ],
+   [
+    2019
+   ],
+   [
+    2000
+   ],
+   [
+    1900
+   ]
+  ],
+  "sampler": "def sample(rng):\n    if rng.random() < 0.8:\n        return (rng.randint(1583, 9999),)\n    else:\n        return (rng.randint(-1000, 10000),)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "calendar rules",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "stable_digit_sum_parity",
+  "function": "stable_digit_sum_parity",
+  "signature": "def stable_digit_sum_parity(lst: list) -> list:",
+  "spec": "Given a list of integers, return a new list rearranged so that all integers whose sum of decimal digits is even come before all integers whose sum is odd, preserving the original relative order within each group. The digit sum is computed from the absolute value of the integer, so -12 has digit sum 3 and is odd. The digit sum of 0 is 0 and is even. If the argument is not a list, or any element is not exactly an int (bool is not accepted as int), return None. An empty list returns [].",
+  "reference": "def stable_digit_sum_parity(lst: list) -> list:\n    if type(lst) is not list:\n        return None\n    for x in lst:\n        if type(x) is not int:\n            return None\n    even = []\n    odd = []\n    for x in lst:\n        digit_sum = sum(int(c) for c in str(abs(x)))\n        if digit_sum % 2 == 0:\n            even.append(x)\n        else:\n            odd.append(x)\n    return even + odd",
+  "edge_cases": [
+   [
+    []
+   ],
+   [
+    [
+     12,
+     3,
+     4,
+     5,
+     6
+    ]
+   ],
+   [
+    [
+     -12,
+     -3,
+     0,
+     7
+    ]
+   ],
+   [
+    [
+     0
+    ]
+   ],
+   [
+    [
+     11,
+     2,
+     20,
+     31
+    ]
+   ],
+   [
+    [
+     1,
+     10,
+     2,
+     11,
+     3
+    ]
+   ],
+   [
+    [
+     1,
+     "2"
+    ]
+   ],
+   [
+    [
+     "abc"
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    n = rng.randint(0, 10)\n    return ([rng.randint(-100, 100) for _ in range(n)],)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "list transformation with stable ordering",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "formula_parse",
+  "function": "parse_formula",
+  "signature": "def parse_formula(s: str) -> list:",
+  "spec": "Parse a chemical formula string into a list of element-count pairs. A formula is a possibly empty sequence of groups; each group is an element token optionally followed by a count. An element token is one uppercase ASCII letter optionally followed by one lowercase ASCII letter. A count is either absent, meaning 1, or a non-empty digit sequence with no leading zeros, representing a positive integer; count \"0\" is invalid. The entire input must be consumed by these groups, with no whitespace or other characters. Return a list of `[element, count]` pairs in order; return `[]` for the empty string and `None` for any invalid string.",
+  "reference": "def parse_formula(s: str) -> list:\n    if not s:\n        return []\n    out = []\n    i = 0\n    n = len(s)\n    while i < n:\n        if not ('A' <= s[i] <= 'Z'):\n            return None\n        elem = s[i]\n        i += 1\n        if i < n and 'a' <= s[i] <= 'z':\n            elem += s[i]\n            i += 1\n        j = i\n        while i < n and '0' <= s[i] <= '9':\n            i += 1\n        if j == i:\n            count = 1\n        else:\n            digits = s[j:i]\n            if digits[0] == '0':\n                return None\n            count = int(digits)\n            if count == 0:\n                return None\n        out.append([elem, count])\n    return out",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "H2O"
+   ],
+   [
+    "Fe3"
+   ],
+   [
+    "h"
+   ],
+   [
+    "H0"
+   ],
+   [
+    "C01"
+   ],
+   [
+    "Abc"
+   ],
+   [
+    "Na2Cl2"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    upper = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ\"\n    lower = \"abcdefghijklmnopqrstuvwxyz\"\n    groups = []\n    for _ in range(rng.randrange(0, 6)):\n        elem = rng.choice(upper)\n        if rng.random() < 0.5:\n            elem += rng.choice(lower)\n        if rng.random() < 0.6:\n            count = str(rng.randrange(1, 100))\n        else:\n            count = \"\"\n        groups.append(elem + count)\n    return (\"\".join(groups),)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "parsing a small text format",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "visible_grid",
+  "function": "count_visible",
+  "signature": "def count_visible(grid: list) -> int | None:",
+  "spec": "Given a non-empty rectangular grid of non-negative integer heights, return the number of cells that are visible from at least one of the four outside directions (top, bottom, left, right). A cell is visible from a direction if every cell strictly between it and the outside edge in that direction has a strictly lower height; cells on the edge are always visible from the edge they touch. Count each visible cell once, even if it is visible from multiple directions. If grid is not a non-empty list of non-empty lists of ints, if rows have unequal lengths, or if any height is negative or not an int, return None. bool values are not accepted as heights.",
+  "reference": "def count_visible(grid: list) -> int | None:\n    if not isinstance(grid, list) or not grid:\n        return None\n    if not all(isinstance(row, list) and row for row in grid):\n        return None\n    cols = len(grid[0])\n    if any(len(row) != cols for row in grid):\n        return None\n    for row in grid:\n        for x in row:\n            if isinstance(x, bool) or not isinstance(x, int) or x < 0:\n                return None\n    R = len(grid)\n    C = cols\n    visible = [[False] * C for _ in range(R)]\n    for r in range(R):\n        for c in range(C):\n            if r == 0 or r == R - 1 or c == 0 or c == C - 1:\n                visible[r][c] = True\n                continue\n            h = grid[r][c]\n            if all(grid[i][c] < h for i in range(r)):\n                visible[r][c] = True\n                continue\n            if all(grid[i][c] < h for i in range(r + 1, R)):\n                visible[r][c] = True\n                continue\n            if all(grid[r][j] < h for j in range(c)):\n                visible[r][c] = True\n                continue\n            if all(grid[r][j] < h for j in range(c + 1, C)):\n                visible[r][c] = True\n    return sum(sum(row) for row in visible)\n",
+  "edge_cases": [
+   [
+    [
+     [
+      5
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      1,
+      1,
+      1
+     ],
+     [
+      1,
+      1,
+      1
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      2,
+      1
+     ],
+     [
+      2,
+      3,
+      2
+     ],
+     [
+      1,
+      2,
+      1
+     ]
+    ]
+   ],
+   [
+    []
+   ],
+   [
+    [
+     [
+      1,
+      2
+     ],
+     [
+      3
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      1,
+      -1
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   ]
+  ],
+  "sampler": "def sample(rng):\n    rows = rng.randint(1, 6)\n    cols = rng.randint(1, 6)\n    max_h = rng.randint(0, 10)\n    grid = [[rng.randint(0, max_h) for _ in range(cols)] for _ in range(rows)]\n    return (grid,)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "matrix or grid traversal",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "label_compare",
+  "function": "label_compare",
+  "signature": "def label_compare(a: str, b: str) -> int | None:",
+  "spec": "Compare two version-like labels `a` and `b` consisting of one or more dot-separated components. A valid component is either a non-negative integer with no leading zeros (except `\"0\"` itself) or a non-empty string of lowercase ASCII letters `a-z`. Split each label on `\".\"`; compare components pairwise from left to right. If both components are integers, compare numerically; if both are letters, compare lexicographically; if one is an integer and the other letters, the integer component sorts before the letters component. If all compared components are equal, the label with fewer components sorts before the longer one; if both end together, return 0. If either argument is not a string, or any label is empty, has a leading/trailing/consecutive dot, or contains an invalid component, return `None`.",
+  "reference": "def label_compare(a: str, b: str) -> int | None:\n    if not isinstance(a, str) or not isinstance(b, str):\n        return None\n    if a == \"\" or b == \"\":\n        return None\n    if a[0] == \".\" or a[-1] == \".\" or b[0] == \".\" or b[-1] == \".\":\n        return None\n    if \"..\" in a or \"..\" in b:\n        return None\n    parts_a = a.split(\".\")\n    parts_b = b.split(\".\")\n    for p in parts_a + parts_b:\n        if not _valid(p):\n            return None\n    for pa, pb in zip(parts_a, parts_b):\n        a_int = _is_int(pa)\n        b_int = _is_int(pb)\n        if a_int and b_int:\n            na = int(pa)\n            nb = int(pb)\n            if na < nb:\n                return -1\n            if na > nb:\n                return 1\n        elif a_int and not b_int:\n            return -1\n        elif not a_int and b_int:\n            return 1\n        else:\n            if pa < pb:\n                return -1\n            if pa > pb:\n                return 1\n    if len(parts_a) < len(parts_b):\n        return -1\n    if len(parts_a) > len(parts_b):\n        return 1\n    return 0\n\ndef _valid(p: str) -> bool:\n    return _is_int(p) or _is_letters(p)\n\ndef _is_int(p: str) -> bool:\n    if not p or not all('0' <= c <= '9' for c in p):\n        return False\n    return p == \"0\" or p[0] != '0'\n\ndef _is_letters(p: str) -> bool:\n    return bool(p) and all('a' <= c <= 'z' for c in p)",
+  "edge_cases": [
+   [
+    "1.2",
+    "1.2"
+   ],
+   [
+    "1.2",
+    "1.10"
+   ],
+   [
+    "1.2",
+    "1.2.0"
+   ],
+   [
+    "1.0",
+    "1.a"
+   ],
+   [
+    "1.02",
+    "1.2"
+   ],
+   [
+    "a.b",
+    "a.b."
+   ],
+   [
+    "1..2",
+    "1.2"
+   ],
+   [
+    "1.A",
+    "1.a"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    def rand_component():\n        if rng.random() < 0.5:\n            return str(rng.randint(0, 999))\n        length = rng.randint(1, 5)\n        return ''.join(rng.choice('abcdefghijklmnopqrstuvwxyz') for _ in range(length))\n    def rand_label():\n        k = rng.randint(1, 4)\n        return '.'.join(rand_component() for _ in range(k))\n    return (rand_label(), rand_label())",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "version or label comparison",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "parse_indian_grouping",
+  "function": "parse_indian_grouping",
+  "signature": "def parse_indian_grouping(s: str) -> int | None:",
+  "spec": "Given a string s, return the integer represented by a canonical Indian-style comma-grouped decimal numeral, or None if s is invalid or not a str. A valid positive numeral is either '0', a plain digit string without leading zero whose length is at most 3, or a comma-grouped string whose rightmost group has exactly 3 digits, every other group except the leftmost has exactly 2 digits, and the leftmost group has 1 or 2 digits; the first digit of the leftmost group must not be '0'. A negative numeral is a valid positive numeral for its absolute value with a single leading '-' (so '-0' is invalid); a leading '+' is invalid. Empty string, whitespace, non-ASCII digits, and any other characters are invalid, and commas must not appear at the start or end or consecutively. Return None for all invalid inputs.",
+  "reference": "def parse_indian_grouping(s: str) -> int | None:\n    if not isinstance(s, str):\n        return None\n    if s == \"\":\n        return None\n\n    neg = False\n    if s[0] == '-':\n        neg = True\n        s = s[1:]\n        if s == \"\":\n            return None\n    elif s[0] == '+':\n        return None\n\n    if s == \"0\":\n        return None if neg else 0\n\n    if s[0] == '0':\n        return None\n\n    def is_ascii_digits(x: str) -> bool:\n        return all(c in '0123456789' for c in x)\n\n    if ',' in s:\n        parts = s.split(',')\n        if any(part == '' for part in parts):\n            return None\n        if any(not is_ascii_digits(part) for part in parts):\n            return None\n        if len(parts[-1]) != 3:\n            return None\n        for part in parts[1:-1]:\n            if len(part) != 2:\n                return None\n        if len(parts[0]) not in (1, 2):\n            return None\n        num_str = ''.join(parts)\n    else:\n        if len(s) > 3:\n            return None\n        if not is_ascii_digits(s):\n            return None\n        num_str = s\n\n    if not is_ascii_digits(num_str):\n        return None\n    val = int(num_str)\n    return -val if neg else val",
+  "edge_cases": [
+   [
+    "0"
+   ],
+   [
+    "1,000"
+   ],
+   [
+    "-1,00,00,000"
+   ],
+   [
+    "1000"
+   ],
+   [
+    "-0"
+   ],
+   [
+    "01,000"
+   ],
+   [
+    "123,45,678"
+   ],
+   [
+    true
+   ]
+  ],
+  "sampler": "def sample(rng):\n    def group_indian(n: int) -> str:\n        sign = '-' if n < 0 else ''\n        n = abs(n)\n        digits = str(n)\n        if len(digits) <= 3:\n            return sign + digits\n        right = digits[-3:]\n        digits = digits[:-3]\n        out = right\n        while digits:\n            take = 2 if len(digits) > 2 else len(digits)\n            out = digits[-take:] + ',' + out\n            digits = digits[:-take]\n        return sign + out\n\n    if rng.random() < 0.7:\n        n = rng.randint(-10**9, 10**9)\n        return (group_indian(n),)\n\n    invalid = [\n        \"\",\n        \"1000\",\n        \"01,000\",\n        \"-0\",\n        \"+1,000\",\n        \"123,45,678\",\n        \"1,,000\",\n        \"1,00,0000\",\n        \"1,00,000 \",\n        True,\n    ]\n    return (rng.choice(invalid),)",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "Indian or other locale digit grouping",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "cron_field_expand",
+  "function": "cron_expand",
+  "signature": "def cron_expand(field: str, lo: int, hi: int) -> list:",
+  "spec": "Given a cron field string `field` and inclusive integer bounds `lo`, `hi`, return the sorted list of unique integers in `[lo, hi]` that match the field. The field is a comma-separated list of components; each component is one of `*`, `*/m`, `a`, `a-b`, or `a-b/m`, where `a`, `b`, and `m` are decimal non-negative integers with no sign (leading zeros allowed), `m` is positive, and for `a-b`/`a-b/m` we require `lo <= a <= b <= hi`. `*` means every value from `lo` to `hi`; `*/m` means `lo, lo+m, lo+2m, ...` not exceeding `hi`; `a` means the single value `a`; `a-b` means every integer from `a` to `b` inclusive; `a-b/m` means `a, a+m, a+2m, ...` not exceeding `b`. Any value outside `[lo, hi]`, any `a > b`, any non-positive `m`, any whitespace, an empty field or component, `lo > hi`, or any other syntax violation makes the whole field invalid and the function returns `[]`.",
+  "reference": "import re\n\ndef cron_expand(field: str, lo: int, hi: int) -> list:\n    if lo > hi:\n        return []\n    if not isinstance(field, str) or len(field) == 0:\n        return []\n    if any(ch.isspace() for ch in field):\n        return []\n    parts = field.split(',')\n    if any(p == '' for p in parts):\n        return []\n    result = set()\n    for part in parts:\n        if part == '*':\n            result.update(range(lo, hi + 1))\n            continue\n        m = re.fullmatch(r'\\*/([0-9]+)', part)\n        if m:\n            step = int(m.group(1))\n            if step <= 0:\n                return []\n            result.update(range(lo, hi + 1, step))\n            continue\n        m = re.fullmatch(r'([0-9]+)(?:-([0-9]+))?(?:/([0-9]+))?', part)\n        if not m:\n            return []\n        a = int(m.group(1))\n        b_str = m.group(2)\n        step_str = m.group(3)\n        if b_str is None:\n            if step_str is not None:\n                return []\n            if not (lo <= a <= hi):\n                return []\n            result.add(a)\n        else:\n            b = int(b_str)\n            if not (lo <= a <= b <= hi):\n                return []\n            step = int(step_str) if step_str is not None else 1\n            if step <= 0:\n                return []\n            result.update(range(a, b + 1, step))\n    return sorted(result)\n",
+  "edge_cases": [
+   [
+    "*",
+    0,
+    5
+   ],
+   [
+    "1-10/3",
+    1,
+    10
+   ],
+   [
+    "1-5,3-7",
+    1,
+    7
+   ],
+   [
+    "5-2",
+    1,
+    10
+   ],
+   [
+    "1-10",
+    5,
+    7
+   ],
+   [
+    "",
+    0,
+    5
+   ],
+   [
+    "*/0",
+    0,
+    5
+   ],
+   [
+    "*",
+    5,
+    0
+   ]
+  ],
+  "sampler": "def sample(rng):\n    lo = rng.randint(0, 10)\n    hi = rng.randint(lo, lo + rng.randint(0, 30))\n    comps = []\n    for _ in range(rng.randint(1, 3)):\n        kind = rng.randint(0, 4)\n        if kind == 0:\n            comps.append('*')\n        elif kind == 1:\n            step = rng.randint(1, max(1, hi - lo + 1))\n            comps.append(f'*/{step}')\n        elif kind == 2:\n            a = rng.randint(lo, hi)\n            comps.append(str(a))\n        elif kind == 3:\n            a = rng.randint(lo, hi)\n            b = rng.randint(a, hi)\n            comps.append(f'{a}-{b}')\n        else:\n            a = rng.randint(lo, hi)\n            b = rng.randint(a, hi)\n            step = rng.randint(1, max(1, b - a + 1))\n            comps.append(f'{a}-{b}/{step}')\n    return (','.join(comps), lo, hi)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "cron field expansion",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ },
+ {
+  "name": "tokenize_expr",
+  "function": "tokenize_expr",
+  "signature": "def tokenize_expr(s: str) -> list | None:",
+  "spec": "Tokenize an arithmetic expression string `s` into a list of string tokens. ASCII decimal digits form number tokens; a plus or minus sign is part of a number token when it is immediately followed by an ASCII digit and the previous non-whitespace character is absent, '(', '+', '-', '*', '/', or '%'; otherwise '+' and '-' are single-character operator tokens. A number token must not have redundant leading zeros: '0', '-0', and '+0' are allowed, but '00', '-01', '+00' are invalid. The characters '*', '/', '%', '(', ')' are always single-character tokens; whitespace characters are ignored and never produce tokens, but they separate adjacent number tokens. Any other character or malformed number makes the input invalid and the function returns None; tokenization is lexical only and does not validate operator placement or parentheses balance. Empty or whitespace-only input returns [].",
+  "reference": "def tokenize_expr(s: str) -> list | None:\n    tokens = []\n    i = 0\n    n = len(s)\n    while i < n:\n        ch = s[i]\n        if ch.isspace():\n            i += 1\n            continue\n        if '0' <= ch <= '9':\n            start = i\n            while i < n and '0' <= s[i] <= '9':\n                i += 1\n            num = s[start:i]\n            if len(num) > 1 and num[0] == '0':\n                return None\n            tokens.append(num)\n            continue\n        if ch in '()*/%':\n            tokens.append(ch)\n            i += 1\n            continue\n        if ch in '+-':\n            prev = i - 1\n            while prev >= 0 and s[prev].isspace():\n                prev -= 1\n            starts_number = (prev < 0 or s[prev] in '(+-*/%')\n            if starts_number and i + 1 < n and '0' <= s[i + 1] <= '9':\n                sign = ch\n                i += 1\n                start = i\n                while i < n and '0' <= s[i] <= '9':\n                    i += 1\n                digits = s[start:i]\n                if len(digits) > 1 and digits[0] == '0':\n                    return None\n                tokens.append(sign + digits)\n            else:\n                tokens.append(ch)\n                i += 1\n            continue\n        return None\n    return tokens\n",
+  "edge_cases": [
+   [
+    ""
+   ],
+   [
+    "   "
+   ],
+   [
+    "0"
+   ],
+   [
+    "00"
+   ],
+   [
+    "1 2"
+   ],
+   [
+    "(-2)"
+   ],
+   [
+    "1--2"
+   ],
+   [
+    "1+- 2"
+   ]
+  ],
+  "sampler": "def sample(rng):\n    parts = []\n    for _ in range(rng.randint(0, 8)):\n        r = rng.random()\n        if r < 0.05:\n            parts.append(rng.choice(['a', '.', ',']))\n        elif r < 0.35:\n            if rng.random() < 0.2:\n                parts.append('0')\n            else:\n                first = rng.choice('123456789')\n                rest = ''.join(rng.choice('0123456789') for _ in range(rng.randint(0, 4)))\n                parts.append(first + rest)\n        elif r < 0.60:\n            parts.append(rng.choice(['+', '-', '*', '/', '%']))\n        elif r < 0.75:\n            parts.append(rng.choice(['(', ')']))\n        elif r < 0.85:\n            parts.append(rng.choice([' ', '  ', '   ']))\n        else:\n            sign = rng.choice(['+', '-'])\n            if rng.random() < 0.2:\n                parts.append(sign + '0')\n            else:\n                first = rng.choice('123456789')\n                rest = ''.join(rng.choice('0123456789') for _ in range(rng.randint(0, 3)))\n                parts.append(sign + first + rest)\n    return (''.join(parts),)\n",
+  "generated_with": "nebius: deepseek-ai/DeepSeek-V4-Pro-0813",
+  "topic": "tokenizing an expression",
+  "validation": {
+   "inputs": 48,
+   "agreement": 1.0,
+   "implementer": "moonshotai/Kimi-K3.1-Pro"
+  }
+ }
+]

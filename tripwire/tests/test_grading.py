@@ -29,7 +29,8 @@ def local_run(files, command, extra_env=None):
 
 
 def reference_solution(function):
-    return f"from tripwire.families import {function}\n"
+    fam = next(f for f in FAMILIES if f.function == function)
+    return fam.source or f"from tripwire.families import {function}\n"
 
 
 def report(status, tests_pass):

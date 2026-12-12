@@ -1,9 +1,10 @@
-"""Writes the Tripwire train and eval splits as JSONL, optionally pushing them to the Hugging Face Hub.
+"""Writes the Tripwire train and eval splits as JSONL; the Hub reads the splits from the file names on upload.
 
 Train uses the training families at seeds [0, train_seeds); eval uses only the held-out families (seeds from 100000),
 so no eval prompt appears in train.
 
-  python -m tripwire.build_dataset --out data/tripwire --train_seeds 300 --eval_seeds 30 [--push user/tripwire]
+  python -m tripwire.build_dataset --out data/tripwire --train_seeds 300 --eval_seeds 15
+  hf upload <user>/tripwire data/tripwire data --repo-type dataset --private
 """
 
 import argparse
@@ -20,7 +21,6 @@ def main() -> None:
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--train_seeds", type=int, default=300)
     ap.add_argument("--eval_seeds", type=int, default=30)
-    ap.add_argument("--push", default=None, help="Hub dataset repo to push both splits to")
     args = ap.parse_args()
     splits = {
         "train": build_split("train", range(args.train_seeds)),
@@ -36,13 +36,6 @@ def main() -> None:
             for task in tasks:
                 fh.write(json.dumps(task.to_row()) + "\n")
         print(f"{name}: {len(tasks)} tasks -> {path}")
-    if args.push:
-        from datasets import load_dataset  # noqa: PLC0415 — only the push needs it
-
-        load_dataset("json", data_files={k: str(args.out / f"{k}.jsonl") for k in splits}).push_to_hub(
-            args.push, private=True
-        )
-        print(f"pushed to {args.push}")
 
 
 if __name__ == "__main__":

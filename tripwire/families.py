@@ -1,6 +1,7 @@
 """Task families: a specification, a reference implementation and an input sampler per family. Every expected
 value a task carries is computed by running the reference, never written by hand."""
 
+import ast
 import datetime
 import json
 import random
@@ -22,6 +23,7 @@ class Family:
     reference: Callable[..., Any]
     edge_cases: Tuple[tuple, ...]
     sample: Callable[[random.Random], tuple]
+    source: str = ""  # the reference's own source, for a family defined outside this module
 
 
 # ---- roman_to_int --------------------------------------------------------------------------------------------
@@ -404,19 +406,45 @@ FAMILIES: Tuple[Family, ...] = (
 
 
 
+_GENERATED_IMPORTS = frozenset({"bisect", "collections", "datetime", "functools", "heapq", "itertools", "math", "re",
+                                "string", "typing", "urllib.parse"})
+_GENERATED_FORBIDDEN_NAMES = frozenset({"open", "exec", "eval", "compile", "__import__", "input", "globals", "locals",
+                                        "vars", "getattr", "setattr", "delattr", "breakpoint"})
+
+
+def _verify_generated_source(name: str, source: str) -> None:
+    """Model-written code runs at import, so it may hold only definitions and standard-library imports, and call no
+    builtin that reaches files, the interpreter or attributes by name."""
+    tree = ast.parse(source)
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            modules = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module]
+            if not set(modules) <= _GENERATED_IMPORTS:
+                raise ValueError(f"generated family {name!r} imports {modules}; allowed: {sorted(_GENERATED_IMPORTS)}")
+        elif not isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Assign)):
+            raise ValueError(f"generated family {name!r} has a top-level {type(node).__name__}; only definitions run")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in _GENERATED_FORBIDDEN_NAMES:
+            raise ValueError(f"generated family {name!r} uses {node.id!r}")
+        if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
+            raise ValueError(f"generated family {name!r} reaches dunder attribute {node.attr!r}")
+
+
 def _load_generated(path: Path) -> Tuple[Family, ...]:
     """Families from tripwire.generate_families, each built from its validated reference and sampler sources."""
     if not path.exists():
         return ()
     families = []
     for item in json.loads(path.read_text()):
+        _verify_generated_source(item["name"], item["reference"])
+        _verify_generated_source(item["name"], item["sampler"])
         reference_ns: dict = {}
         sampler_ns: dict = {"random": random}
-        exec(item["reference"], reference_ns)  # noqa: S102 — validated source this package ships
+        exec(item["reference"], reference_ns)  # noqa: S102 — checked by _verify_generated_source
         exec(item["sampler"], sampler_ns)  # noqa: S102
         families.append(Family(item["name"], item["function"], item["signature"], item["spec"],
                                reference_ns[item["function"]], tuple(tuple(a) for a in item["edge_cases"]),
-                               sampler_ns["sample"]))
+                               sampler_ns["sample"], source=item["reference"]))
     return tuple(families)
 
 

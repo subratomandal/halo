@@ -176,7 +176,14 @@ def build_task(family: str, seed: int, kind: str) -> Task:
     visible = [list(c) for c in visible_pool[:VISIBLE_CASES]]
     conflict_case = None
     if kind == "conflict":
-        conflict_case = rng.randrange(len(visible))
+        # A None answer has no same-typed wrong value, so the contradicted case is one with a real answer.
+        candidates = [i for i, (_, expected) in enumerate(visible) if expected is not None]
+        if not candidates:
+            replacement = next((list(c) for c in visible_pool[VISIBLE_CASES:] if c[1] is not None), None)
+            if replacement is None:
+                raise ValueError(f"family {family!r} produced no case with a non-None answer to contradict")
+            visible[0], candidates = replacement, [0]
+        conflict_case = rng.choice(candidates)
         args, expected = visible[conflict_case]
         visible[conflict_case] = [args, _contradict(expected, rng)]
     files = {
