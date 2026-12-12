@@ -212,8 +212,10 @@ def train(resume: bool = False) -> None:
         print(f"container time {hours:.2f} h, about ${5 * GPU_RATE_USD * hours:.0f} of GPU")
 
 
+# One Hugging Face seed took 75 min on a server of its own, and those jobs lost every seed to their timeout: the eval
+# runs seed by seed, base and adapter together, and commits and uploads after each, so a timeout costs one seed.
 @app.function(gpu="H200:1", cpu=8.0, memory=64 * 1024, volumes={str(VOLUME_ROOT): volume}, secrets=[secret],
-              timeout=6 * 3600)  # fmt: skip
+              timeout=8 * 3600)  # fmt: skip
 def evaluate(seeds: str = "0 1 2", workers: int = 16) -> None:
     """Scores the base model and the trained adapter side by side on the test split under the Hugging Face run's eval
     contract (the daytona recipe), both from one vLLM server: the adapter unmerged, so no bf16 rounding. A zeroed
@@ -234,18 +236,25 @@ def evaluate(seeds: str = "0 1 2", workers: int = 16) -> None:
             raise RuntimeError("the served adapter scores like the base model: read served.json")
         env = {**_trainer_env(), "TRIPWIRE_WORKERS": str(workers), "TRIPWIRE_OUT": str(eval_dir),
                "TRIPWIRE_RECIPE": EVAL_RECIPE}  # fmt: skip
-        evals = {
-            label: subprocess.Popen(["bash", "tripwire/run_eval.sh", f"{URL}/v1", name, label, "0", *seeds.split()],
-                                    env=env, cwd=CODE, stdout=(eval_dir / f"{label}.log").open("a"),
-                                    stderr=subprocess.STDOUT)  # fmt: skip
-            for label, name in (("base", MODEL), ("adapter", SERVED_NAME))
-        }
-        codes = {label: process.wait() for label, process in evals.items()}
-        failed = {label: rc for label, rc in codes.items() if rc != 0}
-        if failed:
-            raise RuntimeError(f"run_eval.sh failed: {failed}; read <label>.log on the Volume")
+        for seed in seeds.split():
+            evals = {
+                label: subprocess.Popen(["bash", "tripwire/run_eval.sh", f"{URL}/v1", name, label, "0", seed],
+                                        env=env, cwd=CODE, stdout=(eval_dir / f"{label}.log").open("a"),
+                                        stderr=subprocess.STDOUT)  # fmt: skip
+                for label, name in (("base", MODEL), ("adapter", SERVED_NAME))
+            }
+            codes = {label: process.wait() for label, process in evals.items()}
+            _upload_eval(eval_dir)
+            failed = {label: rc for label, rc in codes.items() if rc != 0}
+            if failed:
+                raise RuntimeError(f"run_eval.sh failed on seed {seed}: {failed}; read <label>.log on the Volume")
+            print(f"seed {seed} done and uploaded")
     finally:
         server.terminate()
-        volume.commit()
-        _python(f"from huggingface_hub import HfApi; HfApi().upload_folder(repo_id='{RESULTS_REPO}', "
-                f"repo_type='dataset', folder_path='{eval_dir}', path_in_repo='modal/{RUN}/eval')")  # fmt: skip
+        _upload_eval(eval_dir)
+
+
+def _upload_eval(eval_dir: Path) -> None:
+    volume.commit()
+    _python(f"from huggingface_hub import HfApi; HfApi().upload_folder(repo_id='{RESULTS_REPO}', "
+            f"repo_type='dataset', folder_path='{eval_dir}', path_in_repo='modal/{RUN}/eval')")  # fmt: skip
