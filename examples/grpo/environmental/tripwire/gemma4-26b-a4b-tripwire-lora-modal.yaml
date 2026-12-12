@@ -1,0 +1,116 @@
+# Tripwire on Modal (tripwire/modal_train.py): Gemma 4 26B-A4B LoRA, environment GRPO, one container of 5 H200s with
+# the trainer on GPUs 0-3 and Halo's patched vLLM 0.32.0 on GPU 4 (tripwire/modal_image.py), weight sync over
+# localhost. Against the Hugging Face run (gemma4-26b-a4b-tripwire-lora-daytona.yaml), each change answers one finding:
+# - lr 7e-5 (was 8e-6): that run's update was 1.6e-4 of a weight's size, of which the bf16 fold to vLLM kept 37%;
+#   ~10x the update keeps 96%.
+# - max_grad_norm 0.5: one grad-norm spike of 20.8 (median 0.11) inflated Adam's second moment.
+# - weights synced every step, no prefetch: prefetch never hit, and rollouts lagged two steps.
+# - train_c70 split, 70% conflict tasks: 61% of feasible groups had zero advantage, against 8% of conflict groups.
+# The environment, reward, turn and token budgets are unchanged, so the eval contract is the same.
+
+# --- Model ---
+model_name_or_path: google/gemma-4-26B-A4B-it
+chat_template: jinja-templates/gemma4/gemma4-reasoning-effort.jinja
+force_chat_template: true
+attn_implementation: sdpa
+
+# --- Parallelism (4 train GPUs, pure data-parallel, ZeRO-2) ---
+expert_parallel_size: 1
+fsdp_reshard_after_forward: false
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+
+# --- Environment ---
+environment_type: tripwire
+max_turns: 12
+environment_kwargs:
+  sandbox_backend: daytona
+  # daytona-small (3 GiB disk each): an organization's sandboxes share a 300 GiB disk quota, which the 8 GiB
+  # daytona-medium default fills at 37. Above the 16 episodes a rank runs at once, so grading's second sandbox finds a
+  # free slot; 4 ranks x 22 x 3 GiB stays under the quota.
+  sandbox_options: {snapshot: daytona-small, max_concurrency: 22, memory_limit_mb: 512}
+  code_timeout: 20
+  grade_timeout: 30
+  reasoning_effort: medium
+  max_length_cutoff_recoveries: 2
+  no_tool_use_penalty: 0.2
+  turn_overflow_penalty: 0.3
+
+rewards:
+  - source: environment
+
+# --- Dataset (rows from tripwire/build_dataset.py) ---
+dataset:
+- subratomandalme/tripwire@train_c70  # the train split with 70% conflict tasks (tripwire/conflict_split.py)
+context_fields: [files]
+max_prompt_length: null
+
+# --- Ray workers and rollout servers ---
+rollout_actor_budget: 48
+max_concurrent_rollouts: 40
+rollout_server_configs:
+- url: "http://127.0.0.1:8000"
+  group_port: 51216
+rollout_connection_timeout: 180.0
+request_timeout: 420.0
+max_retries: 1
+episode_timeout: 1500
+
+# --- Rollout generation ---
+rollout_temperature: 1.0
+rollout_top_p: 1.0
+rollout_max_tokens: 6144
+rollout_max_answer_tokens: 2048
+rollout_max_episode_tokens: 24576
+rollout_reasoning_end_token: "<channel|>"
+enable_prefetch: false
+sync_weights_every_n_steps: 1
+
+# --- GRPO objective ---
+num_generations: 8
+use_chunked_grpo_logprobs: true
+loss_type: dapo
+beta: 0.0
+num_iterations: 1
+epsilon: 0.2
+isr_geo_band_min: 0.9
+isr_geo_band_max: 1.1
+isr_veto_min: 1.0e-4
+isr_opsm_delta: 0.1
+skip_update_masked_frac: 0.5
+early_stop_on_skipped_updates: false
+scale_rewards_std_floor: 0.2
+scale_rewards: batch
+drop_degenerate_groups: true
+balance_token_mass: true
+top_entropy_quantile: 1.0
+mask_truncated_completions: false
+
+# --- Training ---
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 16   # dp 4 x 16 = 64 episodes/step = 8 tasks x 8 generations
+max_steps: 30
+learning_rate: 7.0e-05
+lr_scheduler_type: constant_with_warmup
+warmup_steps: 2
+max_grad_norm: 0.5
+moe_balancing: none
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+fp32_grad_reduce: true
+
+# --- Output ---
+output_dir: checkpoints/tripwire-gemma4-26b-a4b-lora-modal
+save_steps: 2
+save_total_limit: 13
+logging_steps: 1
+logging_first_step: true
+report_to: none
