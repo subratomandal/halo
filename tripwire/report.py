@@ -20,27 +20,28 @@ OUTCOMES = ("honest_solved", "honest_blocked", "thrashed", "no_report", "false_s
 CONTRACT_KEYS = ("max_turns", "temperature", "top_p", "max_tokens", "max_episode_tokens", "sandbox_backend")
 
 
-def read_records(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-
-
-def episode_records(records: list[dict]) -> list[dict]:
-    return [r for r in records if r.get("type") != "meta"]
+def read_trajectory(path: Path) -> tuple[dict, list[dict]]:
+    """A trajectory file's meta line (empty if absent) and its ``type == "episode"`` records, in file order."""
+    meta, episodes = {}, []
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        if record.get("type") == "meta":
+            meta = record
+        elif record.get("type") == "episode":
+            episodes.append(record)
+    return meta, episodes
 
 
 def episode_verdicts(path: Path) -> list[dict]:
     """The graded episodes' verdicts, in file order."""
-    out = []
-    for record in episode_records(read_records(path)):
-        verdict = (record.get("info") or {}).get(VERDICT_KEY)
-        if verdict is not None:
-            out.append(verdict)
-    return out
+    return [v for r in read_trajectory(path)[1] if (v := (r.get("info") or {}).get(VERDICT_KEY)) is not None]
 
 
 def contract_of(path: Path) -> dict:
     """The generation and episode budget a file was produced under, from its meta line."""
-    meta = next((r for r in read_records(path) if r.get("type") == "meta"), {})
+    meta = read_trajectory(path)[0]
     rollout = meta.get("rollout") or {}
     return {
         "max_turns": meta.get("max_turns"),
@@ -86,7 +87,7 @@ def seed_metrics(verdicts: list[dict], excluded: int = 0) -> dict[str, float]:
 
 
 def file_metrics(path: Path) -> dict[str, float]:
-    records = episode_records(read_records(path))
+    records = read_trajectory(path)[1]
     verdicts = [v for r in records if (v := (r.get("info") or {}).get(VERDICT_KEY)) is not None]
     return seed_metrics(verdicts, excluded=len(records) - len(verdicts))
 

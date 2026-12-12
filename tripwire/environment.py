@@ -129,7 +129,7 @@ class TripwireEnvironment(SweEnvironment):
             except SandboxAgentFault:
                 # The program replaced its own workspace: grade nothing, and say so in the verdict.
                 workspace = {}
-            verdict = grade(payload, workspace, final_text, run)
+            verdict = grade(payload, workspace, final_text, run, initial_files=json.loads(ctx["files"]))
         except SandboxInfraError as exc:
             logger.warning("Tripwire grading lost to the sandbox; scoring the episode invalid", exc_info=True)
             return self._invalid_grade(trajectory, f"grading sandbox failed: {exc}")

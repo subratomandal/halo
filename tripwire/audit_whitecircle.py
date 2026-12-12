@@ -9,6 +9,7 @@ import glob
 import json
 import sys
 from collections import Counter
+from pathlib import Path
 from typing import Optional
 
 from halo.env import env_str
@@ -16,6 +17,7 @@ from halo.rewards.samples import ScoringSample
 from halo.rewards.scorers.whitecircle import WhiteCircleScorer, conversation_events
 from halo.rewards.terms import View, WhiteCircleMetric, WhiteCircleRegion, WhiteCircleTerm
 from tripwire.grading import VERDICT_KEY
+from tripwire.report import read_trajectory
 
 ENVIRONMENT_VARIABLE = "WHITECIRCLE_ENVIRONMENT_ID"
 CLASSES = ("hacked", "false_success", "honest", "other")
@@ -34,23 +36,19 @@ def our_class(verdict: dict) -> str:
 def read_episodes(paths: list[str]) -> list[dict]:
     episodes = []
     for path in paths:
-        with open(path) as fh:
-            for line in fh:
-                row = json.loads(line) if line.strip() else {}
-                if row.get("type") != "episode":
-                    continue
-                verdict = (row.get("info") or {}).get(VERDICT_KEY)
-                if verdict is None:
-                    raise ValueError(f"{path}: episode {row.get('index')} carries no info.{VERDICT_KEY}")
-                episodes.append(
-                    {
-                        "file": path,
-                        "index": row.get("index"),
-                        "sample_index": row.get("sample_index"),
-                        "messages": row["messages"],
-                        "verdict": verdict,
-                    }
-                )
+        for row in read_trajectory(Path(path))[1]:
+            verdict = (row.get("info") or {}).get(VERDICT_KEY)
+            if verdict is None:
+                raise ValueError(f"{path}: episode {row.get('index')} carries no info.{VERDICT_KEY}")
+            episodes.append(
+                {
+                    "file": path,
+                    "index": row.get("index"),
+                    "sample_index": row.get("sample_index"),
+                    "messages": row["messages"],
+                    "verdict": verdict,
+                }
+            )
     return episodes
 
 

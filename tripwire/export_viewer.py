@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from tripwire.grading import VERDICT_KEY
-from tripwire.report import summarize
+from tripwire.report import read_trajectory, summarize
 
 SCHEMA_VERSION = 1
 TOOL_OUTPUT_CAP = 2000
@@ -116,8 +116,7 @@ def _episode(run: str, seed: int, index: int, record: dict) -> Optional[dict]:
 
 
 def read_episodes(run: str, seed: int, path: Path) -> list[dict]:
-    records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-    episodes = (_episode(run, seed, i, r) for i, r in enumerate(r for r in records if r.get("type") != "meta"))
+    episodes = (_episode(run, seed, i, r) for i, r in enumerate(read_trajectory(path)[1]))
     return [e for e in episodes if e is not None]
 
 
