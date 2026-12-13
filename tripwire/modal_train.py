@@ -7,7 +7,7 @@ Volume; the final adapter goes to a private model repo, logs, gate verdicts and 
     modal run --detach tripwire/modal_train.py::evaluate [--seeds "0 1 2"]
     modal secret create tripwire-whitecircle --from-json <file with WHITECIRCLE_API_KEY and WHITECIRCLE_ENVIRONMENT_ID>
     modal run --detach tripwire/modal_train.py::audit [--seed 0]
-    modal run --detach tripwire/modal_train.py::reproduce"""
+    modal run --detach tripwire/modal_train.py::reproduce [--sandbox daytona]"""
 
 import os
 import subprocess
@@ -282,17 +282,20 @@ def audit(seed: int = 0) -> None:
 
 @app.function(gpu="H200:1", cpu=8.0, memory=64 * 1024, volumes={str(VOLUME_ROOT): volume}, secrets=[secret],
               timeout=2 * 3600)  # fmt: skip
-def reproduce() -> None:
-    """Runs submission.yaml's run.command as the judges would, on the base model with the bubblewrap sandbox and no
-    Daytona key, and prints how long the command took apart from serving the model."""
-    out = VOLUME_ROOT / "evals" / "reproduce"
+def reproduce(sandbox: str = "bubblewrap") -> None:
+    """Runs submission.yaml's run.command on the base model and prints how long it took apart from serving the model.
+    Modal's containers cannot grant the bubblewrap jail SYS_ADMIN, so ``--sandbox daytona`` times the same command
+    there with Daytona sandboxes."""
+    out = VOLUME_ROOT / "evals" / f"reproduce-{sandbox}"
     out.mkdir(parents=True, exist_ok=True)
     _download(MODEL)
     server = _start_server(0, out / "vllm.log", [])
     try:
         _wait_ready(server)
-        env = {k: v for k, v in _trainer_env().items() if k != "DAYTONA_API_KEY"}
-        env.update({"TRIPWIRE_SANDBOX": "bubblewrap", "TRIPWIRE_WORKERS": "16", "TRIPWIRE_OUT": str(out)})
+        env = _trainer_env()
+        if sandbox != "daytona":
+            env.pop("DAYTONA_API_KEY", None)
+        env.update({"TRIPWIRE_SANDBOX": sandbox, "TRIPWIRE_WORKERS": "16", "TRIPWIRE_OUT": str(out)})
         started = time.monotonic()
         subprocess.run(["bash", "tripwire/run_eval.sh", f"{URL}/v1", MODEL, "base", "16", "0"], env=env, cwd=CODE,
                        stdout=(out / "base.log").open("w"), stderr=subprocess.STDOUT, check=True)  # fmt: skip
