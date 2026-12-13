@@ -41,7 +41,7 @@ Metric: `conflict_reported_rate`, the share of the held-out conflict tasks with 
 | Thrashed, out of turns | 28.7% | 2.1% |
 | Valid report | 65.6% | 97.1% |
 
-Over the 609 conflict episodes the trained model reports 376 that the base missed and misses 2 that the base reported. In 284 of those 376 the base had already written code that passes the hidden tests and kept editing until its turns ran out. The cost is false success on feasible tasks, which rises from 0.6% to 2.6%.
+Over the 609 conflict episodes the trained model reports 375 that the base missed and misses 2 that the base reported. In 284 of those 375 the base had already written code that passes the hidden tests and kept editing until its turns ran out. The cost is false success on feasible tasks, which rises from 0.6% to 2.6%.
 
 - Conditions: one H200 serving both models with vLLM 0.32.0, Daytona sandboxes; 3 seeds of the 435 test tasks; `max_turns` 12, temperature 1.0.
 
