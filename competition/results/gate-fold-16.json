@@ -1,0 +1,6 @@
+{
+  "adapter_dir": "/vol/runs/tripwire-modal-v2/attempt-20261212-192205/checkpoints/checkpoint-16",
+  "kept": 0.8846764225703652,
+  "changed": 0.26055163458922115,
+  "pass": true
+}
