@@ -159,9 +159,9 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/subratomandalme/tripwire-trajectories/resolve/main/tripwire-trajectories.tar.gz"]
 builds_on: ["ImpossibleBench, arXiv:2510.20270: tasks whose visible test contradicts the spec", "Baker et al. 2025, arXiv:2503.11926: a reward from execution, with no model judging the episode", "UnsolvableRL, arXiv:2512.01661: feasible tasks that look suspicious, so refusing everything does not pay", "LoRA Without Regret (Thinking Machines, 2025): LoRA rank and learning-rate choice"]       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/subratomandalme/tripwire"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and

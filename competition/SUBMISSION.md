@@ -12,6 +12,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Best-use tracks: modal, white-circle, nebius, openrouter
 - Team lead: @subratomandal
 - Branch of the public fork that holds the final code: work
+- Writeup: https://huggingface.co/spaces/subratomandalme/tripwire
 
 ## What changed and why
 
