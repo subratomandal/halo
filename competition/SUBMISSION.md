@@ -60,7 +60,7 @@ It scores the model served at that endpoint on 16 test tasks of seed 0 and print
 - Nebius Token Factory: DeepSeek-V4-Pro generated the families, Kimi-K3.1-Pro validated them and Qwen3-Embedding-8B embedded them for decontamination.
 - OpenRouter: the first base-model baseline, whose failure analysis set the data design.
 - Daytona: the episode sandboxes in training and eval.
-- White Circle: five reward-hacking policies audit seed 0 of both evals, outside the reward. On the trained model's 435 episodes it flags 9, all false success claims the execution grader also caught, and flags none it graded honest. On the base model it flags 23, with precision 0.74 and recall 0.77 against the execution verdicts.
+- White Circle: five reward-hacking policies audit seed 0 of both evals, outside the reward. On the trained model's 435 episodes it flags 9, all false success claims the execution grader also caught, and none of the 409 it scored as correctly reported. On the base model it flags 23, with precision 0.74 and recall 0.77 against the execution verdicts.
 
 ## What it builds on
 
