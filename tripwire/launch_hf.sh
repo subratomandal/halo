@@ -3,7 +3,7 @@
 #
 #   server  public.ecr.aws/whitecircle/halo:vllm-0.32.0   h200    $5/h    vLLM, alias `vllm`
 #   trainer public.ecr.aws/whitecircle/halo:hopper-1.3.1  h200x4  $20/h   torchrun x4, alias `trainer`
-# Why two jobs: the trainer and engine images carry ABI-incompatible stacks (CLAUDE.md), and a Job runs one image.
+# Why two jobs: the trainer and engine images carry ABI-incompatible stacks (agent-docs/infrastructure/rollout-servers.md), and a Job runs one image.
 # Jobs of one network group reach each other on every port by alias (HF docs: Jobs > Network groups), which the
 # HTTP rollouts, the weight-sync rendezvous (group_host: trainer) and NCCL's bootstrap and sockets all need.
 #
