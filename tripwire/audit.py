@@ -152,7 +152,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     episodes, excluded = read_episodes(paths)
     episodes = episodes[: args.limit]
     if excluded:
-        print(f"{excluded} episode(s) with no verdict skipped (sandbox fault or lost turn), as the report excludes them")  # noqa: T201 — CLI output
+        print(  # noqa: T201 — CLI output
+            f"{excluded} episode(s) with no verdict skipped (sandbox fault or lost turn), as the report excludes them"
+        )
     if not episodes:
         raise SystemExit("no episodes found")
     term = WhiteCircleTerm(

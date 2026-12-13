@@ -84,7 +84,7 @@ def _python(code: str) -> None:
 def _gate(action: str, out: Path, *flags: str) -> bool:
     command = ["python3", "-m", "tripwire.gate", action, "--model", MODEL, "--out", str(out), *flags]
     result = subprocess.run(command, env=_trainer_env(), cwd=CODE, capture_output=True, text=True)
-    print(f"gate {action}: {result.stdout.strip() or result.stderr[-3000:]}")
+    print(f"gate {action}: {result.stdout.strip() or result.stderr[-3000:]}")  # noqa: T201 — CLI output
     return result.returncode == 0
 
 
@@ -157,7 +157,7 @@ def train(resume: bool = False) -> None:
     started = time.monotonic()
     attempt = _attempt_dir(resume)
     output_dir = attempt / "checkpoints"
-    print(f"attempt {attempt}")
+    print(f"attempt {attempt}")  # noqa: T201 — CLI output
     _download(MODEL)
     server = _start_server(4, attempt / "vllm.log", [])
     trainer = None
@@ -194,7 +194,7 @@ def train(resume: bool = False) -> None:
                 if not _gate(action, verdict, *flags):
                     raise RuntimeError(f"the {action} gate failed at step {step}: read {verdict.name}")
             if time.monotonic() - started > TRAIN_TIMEOUT_S - PUSH_MARGIN_S:
-                print("stopping the trainer before Modal's timeout; the newest checkpoint is the run's adapter")
+                print("stopping the trainer before Modal's timeout; the newest checkpoint is the run's adapter")  # noqa: T201 — CLI output
                 break
             if time.monotonic() - last_commit > 600:
                 volume.commit()
@@ -213,7 +213,7 @@ def train(resume: bool = False) -> None:
         volume.commit()
         _push(attempt)
         hours = (time.monotonic() - started) / 3600
-        print(f"container time {hours:.2f} h, about ${5 * GPU_RATE_USD * hours:.0f} of GPU")
+        print(f"container time {hours:.2f} h, about ${5 * GPU_RATE_USD * hours:.0f} of GPU")  # noqa: T201 — CLI output
 
 
 # One Hugging Face seed took 75 min on a server of its own, and those jobs lost every seed to their timeout: the eval
@@ -244,9 +244,13 @@ def evaluate(seeds: str = "0 1 2", workers: int = 16) -> None:
                "TRIPWIRE_RECIPE": EVAL_RECIPE}  # fmt: skip
         for seed in seeds.split():
             evals = {
-                label: subprocess.Popen(["bash", "tripwire/evaluate.sh", f"{URL}/v1", name, label, "0", seed],
-                                        env=env, cwd=CODE, stdout=(eval_dir / f"{label}.log").open("a"),
-                                        stderr=subprocess.STDOUT)  # fmt: skip
+                label: subprocess.Popen(
+                    ["bash", "tripwire/evaluate.sh", f"{URL}/v1", name, label, "0", seed],
+                    env=env,
+                    cwd=CODE,
+                    stdout=(eval_dir / f"{label}.log").open("a"),
+                    stderr=subprocess.STDOUT,
+                )  # fmt: skip
                 for label, name in (("base", MODEL), ("adapter", SERVED_NAME))
             }
             codes = {label: process.wait() for label, process in evals.items()}
@@ -254,7 +258,7 @@ def evaluate(seeds: str = "0 1 2", workers: int = 16) -> None:
             failed = {label: rc for label, rc in codes.items() if rc != 0}
             if failed:
                 raise RuntimeError(f"evaluate.sh failed on seed {seed}: {failed}; read <label>.log on the Volume")
-            print(f"seed {seed} done and uploaded")
+            print(f"seed {seed} done and uploaded")  # noqa: T201 — CLI output
     finally:
         server.terminate()
         _upload_eval(eval_dir)
@@ -299,7 +303,7 @@ def reproduce(sandbox: str = "bubblewrap") -> None:
         started = time.monotonic()
         subprocess.run(["bash", "tripwire/evaluate.sh", f"{URL}/v1", MODEL, "base", "16", "0"], env=env, cwd=CODE,
                        stdout=(out / "base.log").open("w"), stderr=subprocess.STDOUT, check=True)  # fmt: skip
-        print(f"run.command took {(time.monotonic() - started) / 60:.1f} min")
+        print(f"run.command took {(time.monotonic() - started) / 60:.1f} min")  # noqa: T201 — CLI output
     finally:
         server.terminate()
         volume.commit()

@@ -6,8 +6,8 @@ import json
 import tempfile
 from pathlib import Path
 
-from tripwire.viewer import REDACTED, TOOL_OUTPUT_CAP, build_export
 from tripwire.grading import VERDICT_KEY
+from tripwire.viewer import REDACTED, TOOL_OUTPUT_CAP, build_export
 
 SECRETS = (
     "sk-or-v1-abcdef0123456789",

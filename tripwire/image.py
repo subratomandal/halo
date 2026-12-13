@@ -5,6 +5,9 @@ localhost. Halo's NCCL rendezvous is IPv4 only, and Modal links separate contain
 The vLLM steps repeat Dockerfile.vllm's release build, verify checks included: a server that differs from the
 image Halo pins fails the build, not the run."""
 
+import os
+import subprocess
+
 import modal
 
 TRAIN_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.1"
@@ -42,8 +45,8 @@ image = (
         "cp /opt/halo-docker/vllm/plugins/gpt_oss_text_tool_parser.py /opt/halo-docker/vllm/plugins/gpt_oss_reasoning_parser.py /opt/",
         # The trainer's NCCL, so the weight-sync group does not hang on a version skew.
         f"NCCL_V=$({VPY} /opt/halo-docker/nccl_pin.py /opt/halo-docker/uv.lock) "
-        f"&& uv pip install --python {VPY} \"nvidia-nccl-cu13==$NCCL_V\" --no-deps",
-        f"mkdir -p /opt/halo-nccl && ln -sf \"$({VPY} -c \"from importlib.metadata import distribution; "
+        f'&& uv pip install --python {VPY} "nvidia-nccl-cu13==$NCCL_V" --no-deps',
+        f'mkdir -p /opt/halo-nccl && ln -sf "$({VPY} -c "from importlib.metadata import distribution; '
         f"print(distribution('nvidia-nccl-cu13').locate_file('nvidia/nccl/lib/libnccl.so.2'))\")\" "
         f"/opt/halo-nccl/libnccl.so.2 && test -f /opt/halo-nccl/libnccl.so.2",
         # ncclUniqueId pickle shim: the trainer sends Halo's type, which vLLM unpickles as its own.
@@ -70,9 +73,6 @@ app = modal.App("tripwire-image")
 @app.function(image=image, timeout=600)
 def identity() -> str:
     """The identity row the trainer's preflight reads from /server_info, as this image's vLLM declares it."""
-    import os
-    import subprocess
-
     env = {**os.environ, **VLLM_ENV}
     code = "import sitecustomize, vllm.envs as e; print(e.environment_variables['VLLM_HALO_PATCHES']())"
     return subprocess.run([VPY, "-c", code], env=env, capture_output=True, text=True, check=True).stdout.strip()
@@ -80,4 +80,4 @@ def identity() -> str:
 
 @app.local_entrypoint()
 def main() -> None:
-    print(identity.remote())
+    print(identity.remote())  # noqa: T201 — CLI output

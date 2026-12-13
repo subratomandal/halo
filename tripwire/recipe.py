@@ -4,7 +4,7 @@ model or starting a process group: an unknown key or a bad environment knob fail
   python -m tripwire.recipe examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora.yaml
 """
 
-import sys
+import argparse
 
 import yaml
 
@@ -15,8 +15,9 @@ from scripts.training.grpo import environmental as script
 
 
 def main() -> None:
-    path = sys.argv[1]
-    with open(path) as fh:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("recipe", help="path of a Tripwire recipe YAML")
+    with open(ap.parse_args().recipe) as fh:
         raw = yaml.safe_load(fh)
     # TrainingArguments refuses bf16 without a GPU; the check needs none, so it parses the recipe as a CPU run.
     values = {**raw, "bf16": False, "use_cpu": True}

@@ -98,8 +98,12 @@ def main() -> None:
     ap.add_argument("--reference", type=Path)
     ap.add_argument("--adapter_dir", type=Path)
     ap.add_argument("--min_kept", type=float, default=MIN_KEPT)
-    ap.add_argument("--noise_factor", type=float, default=NOISE_FACTOR,
-                    help="0 asks only whether the weights differ from the base at all")
+    ap.add_argument(
+        "--noise_factor",
+        type=float,
+        default=NOISE_FACTOR,
+        help="0 asks only whether the weights differ from the base at all",
+    )
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     if args.action == "fold":
