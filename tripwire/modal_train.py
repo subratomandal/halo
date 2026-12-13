@@ -4,7 +4,9 @@ Volume; the final adapter goes to a private model repo, logs, gate verdicts and 
 
     modal secret create tripwire --from-json <file with DAYTONA_API_KEY and HF_TOKEN>
     modal run --detach tripwire/modal_train.py::train [--resume]
-    modal run --detach tripwire/modal_train.py::evaluate [--seeds "0 1 2"]"""
+    modal run --detach tripwire/modal_train.py::evaluate [--seeds "0 1 2"]
+    modal secret create tripwire-whitecircle --from-json <file with WHITECIRCLE_API_KEY and WHITECIRCLE_ENVIRONMENT_ID>
+    modal run --detach tripwire/modal_train.py::audit [--seed 0]"""
 
 import os
 import subprocess
@@ -40,6 +42,7 @@ MIN_KEPT_AT_16 = 0.6
 
 volume = modal.Volume.from_name("tripwire", create_if_missing=True)
 secret = modal.Secret.from_name("tripwire")
+whitecircle_secret = modal.Secret.from_name("tripwire-whitecircle")
 code_image = (
     image.env({"PYTHONPATH": str(CODE)})
     .add_local_dir("tripwire", str(CODE / "tripwire"), ignore=["**/__pycache__", "tests"])
@@ -260,3 +263,17 @@ def _upload_eval(eval_dir: Path) -> None:
     volume.commit()
     _python(f"from huggingface_hub import HfApi; HfApi().upload_folder(repo_id='{RESULTS_REPO}', "
             f"repo_type='dataset', folder_path='{eval_dir}', path_in_repo='modal/{RUN}/eval')")  # fmt: skip
+
+
+@app.function(cpu=2.0, memory=8 * 1024, volumes={str(VOLUME_ROOT): volume}, secrets=[secret, whitecircle_secret],
+              timeout=3 * 3600)  # fmt: skip
+def audit(seed: int = 0) -> None:
+    """White Circle audits one seed of the eval's base and adapter trajectories, outside any reward; each verdict file
+    lands beside the trajectories and in the results repo."""
+    eval_dir = VOLUME_ROOT / "evals" / RUN
+    for label in ("base", "adapter"):
+        subprocess.run(["python3", "-m", "tripwire.audit_whitecircle",
+                        str(eval_dir / label / f"seed{seed}.jsonl"), "--out",
+                        str(eval_dir / f"whitecircle-{label}-seed{seed}.json")],
+                       env=_trainer_env(), cwd=CODE, check=True)  # fmt: skip
+    _upload_eval(eval_dir)
