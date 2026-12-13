@@ -122,7 +122,7 @@ finetune:
   generated_with: ["nebius: deepseek-ai/DeepSeek-V4-Pro-0813", "nebius: moonshotai/Kimi-K3.1-Pro"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "TRIPWIRE_SANDBOX=bubblewrap TRIPWIRE_WORKERS=16 bash tripwire/run_eval.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "subratomandalme/tripwire (test split)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/subratomandalme/status/2132083227678695512"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------

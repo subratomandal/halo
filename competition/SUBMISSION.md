@@ -13,6 +13,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Team lead: @subratomandal
 - Branch of the public fork that holds the final code: work
 - Writeup: https://huggingface.co/spaces/subratomandalme/tripwire
+- Post on X: https://x.com/subratomandalme/status/2132083227678695512
 
 ## What changed and why
 
