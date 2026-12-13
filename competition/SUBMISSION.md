@@ -51,7 +51,13 @@ Over the 609 conflict episodes the trained model reports 376 that the base misse
 TRIPWIRE_SANDBOX=bubblewrap TRIPWIRE_WORKERS=16 bash tripwire/run_eval.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base 16 0
 ```
 
-It scores the model served at that endpoint on 16 test tasks of seed 0 and prints the rates. Drop the last two arguments to run all 435 tasks over 3 seeds, and serve the adapter with `--enable-lora --lora-modules` to score the trained model. Training is `modal run --detach tripwire/modal_train.py::train` and the eval is `modal run --detach tripwire/modal_train.py::evaluate`.
+It scores the model served at that endpoint on 16 test tasks of seed 0 and prints the rates, in 5.2 minutes on one H200 once the model is served. The bubblewrap sandbox needs the container started as root with `--cap-add SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined` and a clean `/proc` mounted first:
+
+```bash
+mkdir -p /run/fullproc && mount -t proc proc /run/fullproc
+```
+
+The command runs `tripwire/`, which the base commit does not have, so it scores the base model and the adapter on the submitted commit. Drop the last two arguments to run all 435 tasks over 3 seeds, and serve the adapter with `--enable-lora --lora-modules` to score the trained model. Training is `modal run --detach tripwire/modal_train.py::train` and the eval is `modal run --detach tripwire/modal_train.py::evaluate`.
 
 ## Platforms used
 
