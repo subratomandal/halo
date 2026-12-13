@@ -1,4 +1,4 @@
-# Tripwire
+### Tripwire
 
 <!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
 update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
