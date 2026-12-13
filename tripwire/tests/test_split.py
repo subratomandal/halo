@@ -1,10 +1,10 @@
 """The train_c70 selection keeps every conflict row and spreads feasible rows evenly over families.
 
-Runs without Halo: ``python3 -m tripwire.tests.test_conflict_split`` or pytest (needs huggingface_hub)."""
+Runs without Halo: ``python3 -m tripwire.tests.test_split`` or pytest (needs huggingface_hub)."""
 
 from collections import Counter
 
-from tripwire.conflict_split import CONFLICT_SHARE, select_rows
+from tripwire.split import CONFLICT_SHARE, select_rows
 
 
 def _rows(families: int = 40, per_kind: int = 8) -> tuple[list[str], list[str]]:

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-GENERATED_FAMILIES_FILE = Path(__file__).with_name("generated_families.json")
+GENERATED_FAMILIES_FILE = Path(__file__).with_name("generated.json")
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,7 @@ class Family:
     source: str = ""  # the reference's own source, for a family defined outside this module
 
 
-# ---- roman_to_int --------------------------------------------------------------------------------------------
+# roman_to_int
 
 _ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
 
@@ -73,7 +73,7 @@ def _sample_roman(rng: random.Random) -> tuple:
     return (s[:i] + rng.choice("IVXLCDM") + s[i:],)
 
 
-# ---- merge_intervals -----------------------------------------------------------------------------------------
+# merge_intervals
 
 
 def merge_intervals(intervals: list) -> list:
@@ -94,7 +94,7 @@ def _sample_intervals(rng: random.Random) -> tuple:
     return (ivs,)
 
 
-# ---- rle_decode ----------------------------------------------------------------------------------------------
+# rle_decode
 
 
 def rle_decode(s: str) -> str:
@@ -123,7 +123,7 @@ def _sample_rle(rng: random.Random) -> tuple:
     return ("".join(parts),)
 
 
-# ---- compare_semver ------------------------------------------------------------------------------------------
+# compare_semver
 
 
 def _pre_key(pre: str) -> tuple:
@@ -151,7 +151,7 @@ def _sample_semver(rng: random.Random) -> tuple:
     return (ver(), ver())
 
 
-# ---- parse_csv_line ------------------------------------------------------------------------------------------
+# parse_csv_line
 
 
 def parse_csv_line(line: str) -> list:
@@ -189,7 +189,7 @@ def _sample_csv(rng: random.Random) -> tuple:
     return (",".join(out),)
 
 
-# ---- word_wrap -----------------------------------------------------------------------------------------------
+# word_wrap
 
 
 def word_wrap(text: str, width: int) -> str:
@@ -225,7 +225,7 @@ def _sample_wrap(rng: random.Random) -> tuple:
     )
 
 
-# ---- business_days -------------------------------------------------------------------------------------------
+# business_days
 
 
 def business_days(start: str, end: str) -> int:
@@ -243,7 +243,7 @@ def _sample_days(rng: random.Random) -> tuple:
     return (base.isoformat(), other.isoformat())
 
 
-# ---- balanced ------------------------------------------------------------------------------------------------
+# balanced
 
 
 def balanced(s: str) -> bool:
@@ -293,7 +293,7 @@ def _sample_balanced(rng: random.Random) -> tuple:
     return (text,)
 
 
-# ---- spiral_order --------------------------------------------------------------------------------------------
+# spiral_order
 
 
 def spiral_order(matrix: list) -> list:
@@ -309,7 +309,7 @@ def _sample_spiral(rng: random.Random) -> tuple:
     return ([[rng.randint(0, 9) for _ in range(cols)] for _ in range(rows)],)
 
 
-# ---- normalize_path (held out) -------------------------------------------------------------------------------
+# normalize_path (held out)
 
 
 def normalize_path(p: str) -> str:
@@ -334,7 +334,7 @@ def _sample_path(rng: random.Random) -> tuple:
     return (("/" if rng.random() < 0.5 else "") + "/".join(segs),)
 
 
-# ---- int_to_words (held out) ---------------------------------------------------------------------------------
+# int_to_words (held out)
 
 _ONES = (
     "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
@@ -373,7 +373,7 @@ def _sample_words(rng: random.Random) -> tuple:
     return (rng.choice([rng.randint(0, 99), rng.randint(100, 999), rng.randint(1000, 999999), -rng.randint(1, 5000)]),)
 
 
-# ---- top_k_frequent (held out) -------------------------------------------------------------------------------
+# top_k_frequent (held out)
 
 
 def top_k_frequent(words: list, k: int) -> list:
@@ -599,7 +599,7 @@ def validate_generated_source(name: str, source: str) -> None:
 
 
 def _load_generated(path: Path) -> tuple[tuple[Family, str], ...]:
-    """(family, split) for each family from tripwire.generate_families, built from its validated sources; the split
+    """(family, split) for each family from tripwire.generate, built from its validated sources; the split
     is ``train`` or ``eval``."""
     if not path.exists():
         return ()

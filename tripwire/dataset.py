@@ -3,7 +3,7 @@
 Train uses the training families at seeds [0, train_seeds); eval uses only the held-out families (seeds from 100000),
 so no eval prompt appears in train.
 
-  python -m tripwire.build_dataset --out data/tripwire --train_seeds 16 --eval_seeds 15
+  python -m tripwire.dataset --out data/tripwire --train_seeds 16 --eval_seeds 15
   hf upload <user>/tripwire data/tripwire data --repo-type dataset --private
 """
 

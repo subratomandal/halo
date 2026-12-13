@@ -3,9 +3,9 @@
 - served: prompt log-probs from the server against the ones it gave on the base weights, beside its own repeat noise.
 - fold: the share of the adapter's delta that survives folding into the bf16 base weights, as every weight push does.
 
-    python -m tripwire.update_gate reference --url URL --model M --out ref.json
-    python -m tripwire.update_gate served --url URL --model M [--model_name NAME] --reference ref.json --out gate.json
-    python -m tripwire.update_gate fold --model M --adapter_dir DIR --out gate.json"""
+    python -m tripwire.gate reference --url URL --model M --out ref.json
+    python -m tripwire.gate served --url URL --model M [--model_name NAME] --reference ref.json --out gate.json
+    python -m tripwire.gate fold --model M --adapter_dir DIR --out gate.json"""
 
 import argparse
 import json

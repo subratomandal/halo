@@ -10,12 +10,12 @@
 # Launch (from the repo root, after `hf auth login`; HF_BIN is an hf CLI with --network-group/--network-alias, by default
 # the dev build in ~/.hf-cli/venv312):
 #   export DAYTONA_API_KEY=...                                  # sandboxes: policy code never runs beside HF_TOKEN
-#   MODE=probe bash tripwire/launch_hf.sh                       # 5 min on cpu-basic: does `command` replace the server image's ENTRYPOINT?
+#   MODE=probe bash tripwire/hfjobs.sh                       # 5 min on cpu-basic: does `command` replace the server image's ENTRYPOINT?
 #   export SERVER_CMD_MODE=replace|args                         # from the probe: see below
-#   SMOKE=1 bash tripwire/launch_hf.sh                          # --max_steps=2, both jobs timed out at 20 min: worst case $8.33
-#   bash tripwire/launch_hf.sh                                  # full 70-step run, MAX_HOURS=4: worst case $102.50
-#   MODE=eval EVAL_TARGET=adapter bash tripwire/launch_hf.sh    # merge the adapter (cpu-xl), serve the merged model 1 h, score it
-#   MODE=eval EVAL_TARGET=base    bash tripwire/launch_hf.sh    # same on the base model, for the baseline row
+#   SMOKE=1 bash tripwire/hfjobs.sh                          # --max_steps=2, both jobs timed out at 20 min: worst case $8.33
+#   bash tripwire/hfjobs.sh                                  # full 70-step run, MAX_HOURS=4: worst case $102.50
+#   MODE=eval EVAL_TARGET=adapter bash tripwire/hfjobs.sh    # merge the adapter (cpu-xl), serve the merged model 1 h, score it
+#   MODE=eval EVAL_TARGET=base    bash tripwire/hfjobs.sh    # same on the base model, for the baseline row
 #   DRY_RUN=1 ...                                               # prints the `hf jobs run` commands, spends nothing
 # SERVER_CMD_MODE: the image's ENTRYPOINT is `vllm serve` (CMD carries default flags). `replace`: the job command replaces
 # the entrypoint, so the server runs `bash -lc "fetch code; exec vllm serve <model> <flags>"`. `args`: the command is
@@ -303,7 +303,7 @@ cancel() {
 }
 trap cancel EXIT
 $wait_server
-TRIPWIRE_WORKERS=$EVAL_WORKERS bash tripwire/run_eval.sh http://vllm:8000/v1 $served_model $EVAL_TARGET $EVAL_EXAMPLES $EVAL_SEEDS
+TRIPWIRE_WORKERS=$EVAL_WORKERS bash tripwire/evaluate.sh http://vllm:8000/v1 $served_model $EVAL_TARGET $EVAL_EXAMPLES $EVAL_SEEDS
 status=\$?
 python3 -c \"from huggingface_hub import HfApi; api = HfApi(); api.create_repo('$RESULTS_REPO', repo_type='dataset', private=True, exist_ok=True); api.upload_folder(repo_id='$RESULTS_REPO', repo_type='dataset', folder_path='/tmp/tripwire-eval/$EVAL_TARGET', path_in_repo='$EVAL_TARGET/$GROUP', commit_message='tripwire eval $EVAL_TARGET $GROUP')\"
 cat /tmp/tripwire-eval/$EVAL_TARGET/summary.json

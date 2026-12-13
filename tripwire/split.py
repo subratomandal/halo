@@ -2,7 +2,7 @@
 the same number kept from each family. Rows are copied unchanged. The base model solves feasible tasks honestly
 87% of the time, so most feasible groups carry no gradient, while conflict groups almost all do.
 
-    python tripwire/conflict_split.py --repo subratomandalme/tripwire [--dry_run]"""
+    python tripwire/split.py --repo subratomandalme/tripwire [--dry_run]"""
 
 import argparse
 import json

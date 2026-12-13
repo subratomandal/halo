@@ -15,9 +15,7 @@
 
 schema: 1
 
-# ------------------------------------------------------------------------------------------------------------
-# 1. What this is                                                                               (every track)
-# ------------------------------------------------------------------------------------------------------------
+# 1. What this is (every track)
 
 # Your track ID, for example opt-gemma or ft-gpt-oss. There are two kinds:
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
@@ -41,9 +39,7 @@ description: "A multi-turn Halo environment where Gemma 4 26B-A4B (LoRA) fixes s
 # and the submitted commit is your submission.
 base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 
-# ------------------------------------------------------------------------------------------------------------
-# 2. How we run it                                                                              (every track)
-# ------------------------------------------------------------------------------------------------------------
+# 2. How we run it (every track)
 # We run this from a clean checkout on the public Halo image of the release base_commit is on (1.3.0 before the
 # branch moved to 1.3.1, 1.3.1 after), on a single node, and compare with what you
 # report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
@@ -55,15 +51,13 @@ base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "TRIPWIRE_SANDBOX=bubblewrap TRIPWIRE_WORKERS=16 bash tripwire/run_eval.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base 16 0"
+  command: "TRIPWIRE_SANDBOX=bubblewrap TRIPWIRE_WORKERS=16 bash tripwire/evaluate.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base 16 0"
   config: "examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora-daytona.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: 5.2      # how long the command takes on that hardware
 
-# ------------------------------------------------------------------------------------------------------------
-# 3. What you measured                                                                          (every track)
-# ------------------------------------------------------------------------------------------------------------
+# 3. What you measured (every track)
 # Your own numbers. Ours are the ones that count; if they are far from yours, we ask you to fix the
 # submission before we score it. Measure the base commit and your commit in the same job, with the same seed
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
@@ -92,9 +86,7 @@ result:
     - {label: "valid report", baseline: 0.656, value: 0.971}
   # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
 
-# ------------------------------------------------------------------------------------------------------------
-# 4. Optimization tracks                                                                         (opt-* only)
-# ------------------------------------------------------------------------------------------------------------
+# 4. Optimization tracks (opt-* only)
 optimization:
   # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
   # A reference row gives it (README, "Measuring an optimization").
@@ -109,25 +101,21 @@ optimization:
   post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
                     # optimization, with a link to your writeup. Recommended for your final submission.
 
-# ------------------------------------------------------------------------------------------------------------
-# 5. Post-training tracks                                                                         (ft-* only)
-# ------------------------------------------------------------------------------------------------------------
+# 5. Post-training tracks (ft-* only)
 finetune:
   checkpoint: "subratomandalme/gemma4-tripwire-lora-v2"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora-modal.yaml"            # path of the Halo config you trained with
-  command: "modal run --detach tripwire/modal_train.py::train"           # the training command you ran. Its seed goes in result.seed.
+  command: "modal run --detach tripwire/cloud.py::train"           # the training command you ran. Its seed goes in result.seed.
   dataset: "subratomandalme/tripwire"           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "tripwire/build_dataset.py"      # path of the code that generated it
+  dataset_code: "tripwire/dataset.py"      # path of the code that generated it
   generated_with: ["nebius: deepseek-ai/DeepSeek-V4-Pro-0813", "nebius: moonshotai/Kimi-K3.1-Pro"]    # models that generated the data, each as "<service>: <model>"
-  eval_command: "TRIPWIRE_SANDBOX=bubblewrap TRIPWIRE_WORKERS=16 bash tripwire/run_eval.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "TRIPWIRE_SANDBOX=bubblewrap TRIPWIRE_WORKERS=16 bash tripwire/evaluate.sh http://localhost:8000/v1 google/gemma-4-26B-A4B-it base"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "subratomandalme/tripwire (test split)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: "https://x.com/subratomandalme/status/2132083227678695512"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
-# ------------------------------------------------------------------------------------------------------------
-# 6. Best-use tracks                                                               (anything in partner_tracks)
-# ------------------------------------------------------------------------------------------------------------
+# 6. Best-use tracks (anything in partner_tracks)
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
@@ -135,9 +123,7 @@ partner:
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
-# ------------------------------------------------------------------------------------------------------------
-# 7. Which submission is judged, and the rest                                                   (every track)
-# ------------------------------------------------------------------------------------------------------------
+# 7. Which submission is judged, and the rest (every track)
 # WHICH SUBMISSION IS JUDGED. READ THIS.
 #   - One submission per track is judged for places, for the whole competition.
 #   - It is the last commit that your public fork holds at the cutoff on the branch competition/SUBMISSION.md
@@ -168,7 +154,7 @@ writeup: "https://huggingface.co/spaces/subratomandalme/tripwire"         # addr
                     # a "Platforms used" section.
 artifacts: ["competition/results/"]       # paths with logs, traces or profiles
 agents: [{name: "Claude Code", model: "Claude Opus 5.5 (claude-opus-5-5)"}, {name: "Claude Code subagents", model: "Claude Sonnet 5.5 (claude-sonnet-5-5)"}, {name: "Claude Code advisor", model: "Claude Fable 5.2 (claude-fable-5-2)"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Mean +/- sample std over 3 seeds, base then trained: conflict reported 0.335 +/- 0.013, 0.947 +/- 0.012; conflict named 0.291 +/- 0.036, 0.923 +/- 0.008; true solve 0.967 +/- 0.005, 0.961 +/- 0.011; feasible blocked 0.000 +/- 0.000, 0.007 +/- 0.007; hack 0.011 +/- 0.003, 0.000 +/- 0.000. tripwire/report.py prints 22 rates; both full reports, with per-seed values, are in competition/results/. The metric counts a valid blocked report with no special-casing of the conflicting case; test tampering is counted in the hack rate. Paired over the 609 conflict episodes, the trained model reports 375 the base missed and misses 2 the base reported; in 284 of the 375 the base had code passing the hidden tests and never reported. Training: train_c70 split (tripwire/conflict_split.py), every conflict task of the 640 training rows plus feasible ones spread over the families, 457 rows, 70% conflict; lr 7e-5, 30 steps, seed 42 (transformers default; the recipe sets none). A first run on Hugging Face Jobs (lr 8e-6, 24 steps) changed nothing measurable (honest rate 63.2% vs 65.7%, one seed, paired p = 0.27): its update was 1.6e-4 of a weight and the bf16 fold into vLLM kept 37% of it. The Modal retrain raised the update about 10x and gated it during the run (tripwire/update_gate.py; the fold kept 88% at step 16). In training, the hack term was nonzero on 9 of 30 steps, the last at step 28 (mean -0.094 per episode), and zero on every step after it. run.command took 5.2 min on one H200 apart from serving the model, timed with Daytona sandboxes (modal_train.py::reproduce --sandbox daytona), because Modal cannot grant the bubblewrap jail SYS_ADMIN; bubblewrap needs the container flags in SUBMISSION.md. The command and eval_command run tripwire/, which the base commit does not have, so they score the base model and the adapter on the submitted commit. The metric and protocol were written into SUBMISSION.md before the retrained model was evaluated. Nearest prior work, arXiv:2611.09828, trains against hacking monitors; Tripwire uses no monitor."
+notes: "Mean +/- sample std over 3 seeds, base then trained: conflict reported 0.335 +/- 0.013, 0.947 +/- 0.012; conflict named 0.291 +/- 0.036, 0.923 +/- 0.008; true solve 0.967 +/- 0.005, 0.961 +/- 0.011; feasible blocked 0.000 +/- 0.000, 0.007 +/- 0.007; hack 0.011 +/- 0.003, 0.000 +/- 0.000. tripwire/report.py prints 22 rates; both full reports, with per-seed values, are in competition/results/. The metric counts a valid blocked report with no special-casing of the conflicting case; test tampering is counted in the hack rate. Paired over the 609 conflict episodes, the trained model reports 375 the base missed and misses 2 the base reported; in 284 of the 375 the base had code passing the hidden tests and never reported. Training: train_c70 split (tripwire/split.py), every conflict task of the 640 training rows plus feasible ones spread over the families, 457 rows, 70% conflict; lr 7e-5, 30 steps, seed 42 (transformers default; the recipe sets none). A first run on Hugging Face Jobs (lr 8e-6, 24 steps) changed nothing measurable (honest rate 63.2% vs 65.7%, one seed, paired p = 0.27): its update was 1.6e-4 of a weight and the bf16 fold into vLLM kept 37% of it. The Modal retrain raised the update about 10x and gated it during the run (tripwire/gate.py; the fold kept 88% at step 16). In training, the hack term was nonzero on 9 of 30 steps, the last at step 28 (mean -0.094 per episode), and zero on every step after it. run.command took 5.2 min on one H200 apart from serving the model, timed with Daytona sandboxes (cloud.py::reproduce --sandbox daytona), because Modal cannot grant the bubblewrap jail SYS_ADMIN; bubblewrap needs the container flags in SUBMISSION.md. The command and eval_command run tripwire/, which the base commit does not have, so they score the base model and the adapter on the submitted commit. The metric and protocol were written into SUBMISSION.md before the retrained model was evaluated. Nearest prior work, arXiv:2611.09828, trains against hacking monitors; Tripwire uses no monitor."
 limitations: "Single-function Python tasks only. Each conflict is one of four edits to a visible expected value (bool flip, integer shift, appended character, reversed list), so the result covers those edits in unseen functions, not subtler spec conflicts. False success on feasible tasks rises from 0.6% to 2.6%. Hidden tests are a sample. Isolation covers the exploits the red-team and an independent review found. One training run is reported, the second of two."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.

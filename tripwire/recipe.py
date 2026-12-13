@@ -1,7 +1,7 @@
 """Parses a Tripwire training recipe the way the training script does and builds its environment, without loading a
 model or starting a process group: an unknown key or a bad environment knob fails here instead of on GPUs.
 
-  python -m tripwire.check_recipe examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora.yaml
+  python -m tripwire.recipe examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora.yaml
 """
 
 import sys

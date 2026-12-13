@@ -2,7 +2,7 @@
 # Scores one model on Tripwire's held-out split: one eval per seed, then the metrics with mean and std across seeds.
 # Runs in the Halo image from the repo root, against any OpenAI-compatible endpoint (a local vLLM server serving the
 # base model or the trained adapter, or a hosted API with OPENAI_API_KEY set).
-#   bash tripwire/run_eval.sh <base_url> <model> <label> [num_examples] [seed ...]
+#   bash tripwire/evaluate.sh <base_url> <model> <label> [num_examples] [seed ...]
 # The eval runs under the training recipe's contract (--training_config): its max_turns, sampling, token caps,
 # reasoning effort and environment settings, so base and trained are scored on the episode budget the policy trained
 # on. Score both models with the same recipe; a flag laid over it would break that, so none is passed.

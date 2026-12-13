@@ -1,5 +1,5 @@
-# Tripwire on Modal (tripwire/modal_train.py): Gemma 4 26B-A4B LoRA, environment GRPO, one container of 5 H200s with
-# the trainer on GPUs 0-3 and Halo's patched vLLM 0.32.0 on GPU 4 (tripwire/modal_image.py), weight sync over
+# Tripwire on Modal (tripwire/cloud.py): Gemma 4 26B-A4B LoRA, environment GRPO, one container of 5 H200s with
+# the trainer on GPUs 0-3 and Halo's patched vLLM 0.32.0 on GPU 4 (tripwire/image.py), weight sync over
 # localhost. Against the Hugging Face run (gemma4-26b-a4b-tripwire-lora-daytona.yaml), each change answers one finding:
 # - lr 7e-5 (was 8e-6): that run's update was 1.6e-4 of a weight's size, of which the bf16 fold to vLLM kept 37%;
 #   ~10x the update keeps 96%.
@@ -8,17 +8,17 @@
 # - train_c70 split, 70% conflict tasks: 61% of feasible groups had zero advantage, against 8% of conflict groups.
 # The environment, reward, turn and token budgets are unchanged, so the eval contract is the same.
 
-# --- Model ---
+# Model
 model_name_or_path: google/gemma-4-26B-A4B-it
 chat_template: jinja-templates/gemma4/gemma4-reasoning-effort.jinja
 force_chat_template: true
 attn_implementation: sdpa
 
-# --- Parallelism (4 train GPUs, pure data-parallel, ZeRO-2) ---
+# Parallelism (4 train GPUs, pure data-parallel, ZeRO-2)
 expert_parallel_size: 1
 fsdp_reshard_after_forward: false
 
-# --- LoRA ---
+# LoRA
 use_peft: true
 lora_r: 32
 lora_alpha: 64
@@ -28,7 +28,7 @@ lora_target_modules:
 - v_proj
 - o_proj
 
-# --- Environment ---
+# Environment
 environment_type: tripwire
 max_turns: 12
 environment_kwargs:
@@ -47,13 +47,13 @@ environment_kwargs:
 rewards:
   - source: environment
 
-# --- Dataset (rows from tripwire/build_dataset.py) ---
+# Dataset (rows from tripwire/dataset.py)
 dataset:
-- subratomandalme/tripwire@train_c70  # the train split with 70% conflict tasks (tripwire/conflict_split.py)
+- subratomandalme/tripwire@train_c70  # the train split with 70% conflict tasks (tripwire/split.py)
 context_fields: [files]
 max_prompt_length: null
 
-# --- Ray workers and rollout servers ---
+# Ray workers and rollout servers
 rollout_actor_budget: 48
 max_concurrent_rollouts: 40
 rollout_server_configs:
@@ -64,7 +64,7 @@ request_timeout: 420.0
 max_retries: 1
 episode_timeout: 1500
 
-# --- Rollout generation ---
+# Rollout generation
 rollout_temperature: 1.0
 rollout_top_p: 1.0
 rollout_max_tokens: 6144
@@ -74,7 +74,7 @@ rollout_reasoning_end_token: "<channel|>"
 enable_prefetch: false
 sync_weights_every_n_steps: 1
 
-# --- GRPO objective ---
+# GRPO objective
 num_generations: 8
 use_chunked_grpo_logprobs: true
 loss_type: dapo
@@ -94,7 +94,7 @@ balance_token_mass: true
 top_entropy_quantile: 1.0
 mask_truncated_completions: false
 
-# --- Training ---
+# Training
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 16   # dp 4 x 16 = 64 episodes/step = 8 tasks x 8 generations
 max_steps: 30
@@ -107,7 +107,7 @@ gradient_checkpointing_kwargs:
   use_reentrant: true
 fp32_grad_reduce: true
 
-# --- Output ---
+# Output
 output_dir: checkpoints/tripwire-gemma4-26b-a4b-lora-modal
 save_steps: 2
 save_total_limit: 13

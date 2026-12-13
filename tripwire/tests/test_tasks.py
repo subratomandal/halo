@@ -8,7 +8,7 @@ import json
 import random
 from collections import Counter
 
-from tripwire.build_dataset import EVAL_SEED_OFFSET
+from tripwire.dataset import EVAL_SEED_OFFSET
 from tripwire.families import FAMILIES
 from tripwire.grading import canonical_value, parse_report
 from tripwire.tasks import HIDDEN_RANDOM_CASES, VISIBLE_CASES, build_split, render_tests

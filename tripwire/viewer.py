@@ -1,6 +1,6 @@
 """Packs eval trajectory files into the one compact JSON the Tripwire viewer loads.
 
-  python -m tripwire.export_viewer --run base=runs/base-seed*.jsonl --run trained=runs/trained-seed*.jsonl \\
+  python -m tripwire.viewer --run base=runs/base-seed*.jsonl --run trained=runs/trained-seed*.jsonl \\
       --out viewer.json
 
 Each ``--run label=glob`` is one model, one file per seed. Episodes of two runs pair on ``pair_key`` (task id) and

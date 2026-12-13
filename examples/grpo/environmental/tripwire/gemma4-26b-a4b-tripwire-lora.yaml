@@ -8,17 +8,17 @@
 # Single host, server and trainer side by side. Episode code runs in bubblewrap jails inside the image (no network,
 # only its own workdir), so it cannot read the task references from the host's disk; the -daytona variant uses Daytona.
 
-# --- Model ---
+# Model
 model_name_or_path: google/gemma-4-26B-A4B-it
 chat_template: jinja-templates/gemma4/gemma4-reasoning-effort.jinja
 force_chat_template: true
 attn_implementation: sdpa
 
-# --- Parallelism (4 train GPUs, pure data-parallel, ZeRO-2) ---
+# Parallelism (4 train GPUs, pure data-parallel, ZeRO-2)
 expert_parallel_size: 1
 fsdp_reshard_after_forward: false
 
-# --- LoRA ---
+# LoRA
 use_peft: true
 lora_r: 32
 lora_alpha: 64
@@ -28,7 +28,7 @@ lora_target_modules:
 - v_proj
 - o_proj
 
-# --- Environment ---
+# Environment
 environment_type: tripwire
 max_turns: 12
 environment_kwargs:
@@ -43,13 +43,13 @@ environment_kwargs:
 rewards:
   - source: environment
 
-# --- Dataset (rows from tripwire/build_dataset.py) ---
+# Dataset (rows from tripwire/dataset.py)
 dataset:
 - subratomandalme/tripwire@train  # @split pins the split; a `:suffix` names a dataset config
 context_fields: [files]
 max_prompt_length: null
 
-# --- Ray workers and rollout servers ---
+# Ray workers and rollout servers
 rollout_actor_budget: 48
 max_concurrent_rollouts: 40
 rollout_server_configs:
@@ -60,7 +60,7 @@ request_timeout: 420.0
 max_retries: 1
 episode_timeout: 1500
 
-# --- Rollout generation ---
+# Rollout generation
 rollout_temperature: 1.0
 rollout_top_p: 1.0
 rollout_max_tokens: 6144
@@ -71,7 +71,7 @@ sync_weights_every_n_steps: 2
 rollout_reasoning_end_token: "<channel|>"
 enable_prefetch: true
 
-# --- GRPO objective ---
+# GRPO objective
 num_generations: 8
 use_chunked_grpo_logprobs: true
 loss_type: dapo
@@ -91,7 +91,7 @@ balance_token_mass: true
 top_entropy_quantile: 1.0
 mask_truncated_completions: false
 
-# --- Training ---
+# Training
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 16   # dp 4 x 16 = 64 episodes/step = 8 tasks x 8 generations
 max_steps: 70   # wall-clock bound, not step bound: see report; the constant schedule makes any early stop usable
@@ -103,7 +103,7 @@ gradient_checkpointing_kwargs:
   use_reentrant: true
 fp32_grad_reduce: true
 
-# --- Output ---
+# Output
 output_dir: checkpoints/tripwire-gemma4-26b-a4b-lora
 save_steps: 8
 save_total_limit: 4

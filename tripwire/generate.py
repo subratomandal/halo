@@ -2,7 +2,7 @@
 check: the reference runs deterministically on its edge cases and samples, and an implementation a second model writes
 from the specification alone agrees with it on at least ``--agreement`` of the inputs (the spec is unambiguous).
 
-  NEBIUS_API_KEY=... python -m tripwire.generate_families --out tripwire/generated_families.json --candidates 16
+  NEBIUS_API_KEY=... python -m tripwire.generate --out tripwire/generated.json --candidates 16
 
 The checks execute model-written code: run this inside a sandbox or a throwaway container, never on a workstation.
 """

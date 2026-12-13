@@ -4,7 +4,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from tripwire.audit_whitecircle import read_episodes
+from tripwire.audit import read_episodes
 from tripwire.grading import VERDICT_KEY
 
 

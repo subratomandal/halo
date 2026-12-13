@@ -1,12 +1,12 @@
 """The viewer export pairs runs on task id and seed and never leaks key-shaped strings.
 
-Runs without Halo or a GPU: ``python3 -m tripwire.tests.test_export_viewer`` (3.10+, as tripwire.report) or pytest."""
+Runs without Halo or a GPU: ``python3 -m tripwire.tests.test_viewer`` (3.10+, as tripwire.report) or pytest."""
 
 import json
 import tempfile
 from pathlib import Path
 
-from tripwire.export_viewer import REDACTED, TOOL_OUTPUT_CAP, build_export
+from tripwire.viewer import REDACTED, TOOL_OUTPUT_CAP, build_export
 from tripwire.grading import VERDICT_KEY
 
 SECRETS = (

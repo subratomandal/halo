@@ -1,14 +1,14 @@
 """The gate's fold check measures what a bf16 fold keeps of a LoRA delta, on a toy checkpoint laid out like Gemma 4's.
 
 Needs torch, safetensors, datasets and requests (the Halo image has them):
-``pytest tripwire/tests/test_update_gate.py``."""
+``pytest tripwire/tests/test_gate.py``."""
 
 import json
 
 import torch
 from safetensors.torch import save_file
 
-from tripwire.update_gate import MIN_KEPT, fold_survival
+from tripwire.gate import MIN_KEPT, fold_survival
 
 NAME = "model.language_model.layers.0.self_attn.q_proj.weight"
 

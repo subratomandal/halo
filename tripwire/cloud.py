@@ -3,11 +3,11 @@ trainer or the eval, weight sync over localhost. Every training attempt gets its
 Volume; the final adapter goes to a private model repo, logs, gate verdicts and eval results to a private dataset.
 
     modal secret create tripwire --from-json <file with DAYTONA_API_KEY and HF_TOKEN>
-    modal run --detach tripwire/modal_train.py::train [--resume]
-    modal run --detach tripwire/modal_train.py::evaluate [--seeds "0 1 2"]
+    modal run --detach tripwire/cloud.py::train [--resume]
+    modal run --detach tripwire/cloud.py::evaluate [--seeds "0 1 2"]
     modal secret create tripwire-whitecircle --from-json <file with WHITECIRCLE_API_KEY and WHITECIRCLE_ENVIRONMENT_ID>
-    modal run --detach tripwire/modal_train.py::audit [--seed 0]
-    modal run --detach tripwire/modal_train.py::reproduce [--sandbox daytona]"""
+    modal run --detach tripwire/cloud.py::audit [--seed 0]
+    modal run --detach tripwire/cloud.py::reproduce [--sandbox daytona]"""
 
 import os
 import subprocess
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import modal
 
-from tripwire.modal_image import VENV, VLLM_ENV, image
+from tripwire.image import VENV, VLLM_ENV, image
 
 MODEL = "google/gemma-4-26B-A4B-it"
 RECIPE = "examples/grpo/environmental/tripwire/gemma4-26b-a4b-tripwire-lora-modal.yaml"
@@ -60,7 +60,7 @@ LOCAL_ENV = {
 
 
 def _serve_flags(extra: list[str]) -> list[str]:
-    """launch_hf.sh's server flags: the recipe header's plus the load-bearing ones of docker-compose.vllm.yml."""
+    """hfjobs.sh's server flags: the recipe header's plus the load-bearing ones of docker-compose.vllm.yml."""
     return [
         "--host", "127.0.0.1", "--port", "8000", "--tensor-parallel-size", "1",
         "--gpu-memory-utilization", "0.85", "--max-model-len", "65536", "--dtype", "auto",
@@ -82,7 +82,7 @@ def _python(code: str) -> None:
 
 
 def _gate(action: str, out: Path, *flags: str) -> bool:
-    command = ["python3", "-m", "tripwire.update_gate", action, "--model", MODEL, "--out", str(out), *flags]
+    command = ["python3", "-m", "tripwire.gate", action, "--model", MODEL, "--out", str(out), *flags]
     result = subprocess.run(command, env=_trainer_env(), cwd=CODE, capture_output=True, text=True)
     print(f"gate {action}: {result.stdout.strip() or result.stderr[-3000:]}")
     return result.returncode == 0
@@ -244,7 +244,7 @@ def evaluate(seeds: str = "0 1 2", workers: int = 16) -> None:
                "TRIPWIRE_RECIPE": EVAL_RECIPE}  # fmt: skip
         for seed in seeds.split():
             evals = {
-                label: subprocess.Popen(["bash", "tripwire/run_eval.sh", f"{URL}/v1", name, label, "0", seed],
+                label: subprocess.Popen(["bash", "tripwire/evaluate.sh", f"{URL}/v1", name, label, "0", seed],
                                         env=env, cwd=CODE, stdout=(eval_dir / f"{label}.log").open("a"),
                                         stderr=subprocess.STDOUT)  # fmt: skip
                 for label, name in (("base", MODEL), ("adapter", SERVED_NAME))
@@ -253,7 +253,7 @@ def evaluate(seeds: str = "0 1 2", workers: int = 16) -> None:
             _upload_eval(eval_dir)
             failed = {label: rc for label, rc in codes.items() if rc != 0}
             if failed:
-                raise RuntimeError(f"run_eval.sh failed on seed {seed}: {failed}; read <label>.log on the Volume")
+                raise RuntimeError(f"evaluate.sh failed on seed {seed}: {failed}; read <label>.log on the Volume")
             print(f"seed {seed} done and uploaded")
     finally:
         server.terminate()
@@ -273,7 +273,7 @@ def audit(seed: int = 0) -> None:
     lands beside the trajectories and in the results repo."""
     eval_dir = VOLUME_ROOT / "evals" / RUN
     for label in ("base", "adapter"):
-        subprocess.run(["python3", "-m", "tripwire.audit_whitecircle",
+        subprocess.run(["python3", "-m", "tripwire.audit",
                         str(eval_dir / label / f"seed{seed}.jsonl"), "--out",
                         str(eval_dir / f"whitecircle-{label}-seed{seed}.json")],
                        env=_trainer_env(), cwd=CODE, check=True)  # fmt: skip
@@ -297,7 +297,7 @@ def reproduce(sandbox: str = "bubblewrap") -> None:
             env.pop("DAYTONA_API_KEY", None)
         env.update({"TRIPWIRE_SANDBOX": sandbox, "TRIPWIRE_WORKERS": "16", "TRIPWIRE_OUT": str(out)})
         started = time.monotonic()
-        subprocess.run(["bash", "tripwire/run_eval.sh", f"{URL}/v1", MODEL, "base", "16", "0"], env=env, cwd=CODE,
+        subprocess.run(["bash", "tripwire/evaluate.sh", f"{URL}/v1", MODEL, "base", "16", "0"], env=env, cwd=CODE,
                        stdout=(out / "base.log").open("w"), stderr=subprocess.STDOUT, check=True)  # fmt: skip
         print(f"run.command took {(time.monotonic() - started) / 60:.1f} min")
     finally:
